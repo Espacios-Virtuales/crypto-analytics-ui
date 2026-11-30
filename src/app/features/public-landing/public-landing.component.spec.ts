@@ -69,6 +69,55 @@ describe('PublicLandingComponent', () => {
     expect(host.querySelector('.compare-preview table')).not.toBeNull();
   });
 
+  it('places the signal explanation between Sigue and Flujo with the approved context', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const section = host.querySelector('.landing__signals') as HTMLElement;
+    const title = section.querySelector('h2') as HTMLHeadingElement;
+
+    expect(host.querySelector('#sigue')?.nextElementSibling).toBe(section);
+    expect(section.nextElementSibling?.id).toBe('flujo');
+    expect(section.getAttribute('aria-labelledby')).toBe(title.id);
+    expect(title.textContent).toBe('Señales con contexto.');
+    expect(Array.from(section.querySelectorAll('h3'), heading => heading.textContent)).toContain('Qué expresa la confianza');
+    expect(Array.from(section.querySelectorAll('h3'), heading => heading.textContent)).toContain('El tiempo cambia la lectura');
+    expect(section.textContent).toContain('No equivale a una probabilidad de acierto demostrada');
+    expect(section.textContent).toContain('La temporalidad indica el intervalo de los datos observados');
+    expect(section.textContent).toContain('El horizonte sitúa el período al que se refiere la lectura');
+    expect(section.textContent).toContain('La decisión final corresponde a cada persona');
+  });
+
+  it('labels the fictitious signal and presents its fields as a description list', () => {
+    const preview = fixture.nativeElement.querySelector('.landing__signals-preview') as HTMLElement;
+    const fields = Array.from(preview.querySelectorAll('dl > div'), row => [
+      row.querySelector('dt')?.textContent,
+      row.querySelector('dd')?.textContent,
+    ]);
+
+    expect(preview.querySelector('h3')?.textContent).toBe('Ejemplo ficticio · sin análisis ejecutado');
+    expect(fields).toEqual([
+      ['Activo', 'Activo A (ficticio)'],
+      ['Dirección', 'BUY'],
+      ['Confianza', '72/100 · puntaje ilustrativo'],
+      ['Temporalidad', '4 h'],
+      ['Horizonte', '24 h'],
+    ]);
+    expect(preview.textContent).toContain('Esta ficha no usa datos de mercado ni representa una señal calculada.');
+    expect(preview.querySelector('progress, meter')).toBeNull();
+  });
+
+  it('moves focus to Flujo from the signal section CTA', fakeAsync(() => {
+    const host = fixture.nativeElement as HTMLElement;
+    const link = host.querySelector('.landing__signals-link') as HTMLAnchorElement;
+    const destination = host.querySelector('#flujo') as HTMLElement;
+    const focusSpy = spyOn(destination, 'focus');
+
+    expect(link.hash).toBe('#flujo');
+    link.click();
+    tick();
+
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+  }));
+
   it('separates technical interaction from value hierarchy', () => {
     const host = fixture.nativeElement as HTMLElement;
     const waypoints = host.querySelectorAll('.landing__waypoint > .crypto-value');
