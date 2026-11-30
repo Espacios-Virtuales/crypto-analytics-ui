@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { combineLatest, EMPTY } from 'rxjs';
+import { combineLatest, defer, EMPTY } from 'rxjs';
 import { catchError, filter, finalize, map, shareReplay, startWith, switchMap, tap } from 'rxjs/operators';
 
 import { AssetsService } from '../../../core/services/assets.service';
@@ -16,7 +16,6 @@ import {
   LineChartComponent,
   LineChartPoint,
 } from '../../../shared/components/line-chart/line-chart.component';
-import { CryptoTimestampPipe } from '../../../shared/pipes/crypto-timestamp.pipe';
 import { HISTORY_LIMIT_OPTIONS } from '../../../shared/constants/market-options';
 
 type DisplayQuoteOption = 'USD' | 'CLP';
@@ -26,36 +25,29 @@ type HistoryFormValue = {
   timeframe: string;
   horizon: string;
   limit: number;
-  offset: number;
   displayQuote: DisplayQuoteOption;
 };
 
 type PriceRow = {
   ts_utc: string;
   close: number;
-  volume: number;
 };
 
 type FeatureRow = {
   ts_utc: string;
   rsi: number;
   macd: number;
-  volatility: number;
 };
 
 type PredictionRow = {
   ts_utc: string;
   y_hat: number;
-  confidence: number;
 };
 
 type PricesResponse = {
   meta: {
     asset: string;
     timeframe: string;
-    limit?: number;
-    offset?: number;
-    total?: number;
   };
   data: PriceRow[];
 };
@@ -64,10 +56,6 @@ type FeaturesResponse = {
   meta: {
     asset: string;
     timeframe: string;
-    features_version?: string;
-    limit?: number;
-    offset?: number;
-    total?: number;
   };
   data: FeatureRow[];
 };
@@ -77,9 +65,6 @@ type PredictionsResponse = {
     asset: string;
     timeframe: string;
     horizon: string;
-    limit?: number;
-    offset?: number;
-    total?: number;
   };
   data: PredictionRow[];
 };
@@ -93,7 +78,7 @@ type HistoryVm = {
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LineChartComponent, CryptoTimestampPipe],
+  imports: [CommonModule, ReactiveFormsModule, LineChartComponent],
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
 })
@@ -108,14 +93,11 @@ export class HistoryComponent {
   readonly historyLoading = signal(true);
   readonly historyError = signal<string | null>(null);
 
-  activeTable: 'prices' | 'features' | 'predictions' = 'prices';
-
   readonly form = this.fb.nonNullable.group({
     asset: this.fb.nonNullable.control<string>(''),
     timeframe: this.fb.nonNullable.control<string>(''),
     horizon: this.fb.nonNullable.control<string>(''),
     limit: this.fb.nonNullable.control<number>(25),
-    offset: this.fb.nonNullable.control<number>(0),
     displayQuote: this.fb.nonNullable.control<DisplayQuoteOption>('USD'),
   });
 
@@ -165,8 +147,9 @@ export class HistoryComponent {
     shareReplay(1)
   );
 
-  readonly vm$ = this.form.valueChanges.pipe(
-    startWith(this.form.getRawValue()),
+  readonly vm$ = defer(() => this.form.valueChanges.pipe(
+    startWith(this.form.getRawValue())
+  )).pipe(
     map((value) => this.normalizeFormValue(value as HistoryFormValue)),
     filter((value) => !!value.asset && !!value.timeframe && !!value.horizon),
     switchMap((value) => {
@@ -177,7 +160,7 @@ export class HistoryComponent {
         asset: value.asset,
         timeframe: value.timeframe,
         limit: value.limit,
-        offset: value.offset,
+        offset: 0,
         order: 'desc',
       };
 
@@ -185,7 +168,7 @@ export class HistoryComponent {
         asset: value.asset,
         timeframe: value.timeframe,
         limit: value.limit,
-        offset: value.offset,
+        offset: 0,
         order: 'desc',
       };
 
@@ -194,7 +177,7 @@ export class HistoryComponent {
         timeframe: value.timeframe,
         horizon: value.horizon,
         limit: value.limit,
-        offset: value.offset,
+        offset: 0,
         order: 'desc',
       };
 
@@ -250,10 +233,6 @@ export class HistoryComponent {
     })} ${currency}`;
   }
 
-  formatTableMoney(value: number): string {
-    return this.formatMoney(this.convertMonetaryValue(value), this.monetaryCode());
-  }
-
   toPriceSeries(rows: PriceRow[] = []): LineChartPoint[] {
     return [...rows].reverse().map((row) => ({
       xLabel: row.ts_utc,
@@ -282,60 +261,6 @@ export class HistoryComponent {
     }));
   }
 
-  setActiveTable(table: 'prices' | 'features' | 'predictions'): void {
-    this.activeTable = table;
-  }
-
-  resetOffset(): void {
-    if (this.form.controls.offset.value !== 0) {
-      this.form.controls.offset.setValue(0);
-    }
-  }
-
-  previousPage(): void {
-    const limit = this.form.controls.limit.value;
-    const offset = this.form.controls.offset.value;
-    this.form.controls.offset.setValue(Math.max(0, offset - limit));
-  }
-
-  nextPage(vm: HistoryVm): void {
-    if (!this.canGoNext(vm)) return;
-
-    const limit = this.form.controls.limit.value;
-    const offset = this.form.controls.offset.value;
-    this.form.controls.offset.setValue(offset + limit);
-  }
-
-  canGoPrevious(): boolean {
-    return this.form.controls.offset.value > 0;
-  }
-
-  canGoNext(vm: HistoryVm): boolean {
-    const total = this.activeTotal(vm);
-    const rows = this.activeRowsLength(vm);
-    const limit = this.form.controls.limit.value;
-    const offset = this.form.controls.offset.value;
-
-    if (total != null) {
-      return offset + limit < total;
-    }
-
-    return rows === limit;
-  }
-
-  paginationLabel(vm: HistoryVm): string {
-    const rows = this.activeRowsLength(vm);
-    const total = this.activeTotal(vm);
-    const offset = this.form.controls.offset.value;
-
-    if (!rows) return 'Sin registros';
-
-    const start = offset + 1;
-    const end = offset + rows;
-
-    return total == null ? `${start}-${end}` : `${start}-${end} de ${total}`;
-  }
-
   private convertMonetaryValue(value: number): number {
     return this.monetaryCode() === 'CLP' ? value * this.fxRateUsdClp : value;
   }
@@ -346,7 +271,6 @@ export class HistoryComponent {
       timeframe: value.timeframe,
       horizon: value.horizon,
       limit: this.normalizeLimit(value.limit),
-      offset: this.normalizeOffset(value.offset),
       displayQuote: value.displayQuote ?? 'USD',
     };
   }
@@ -371,21 +295,12 @@ export class HistoryComponent {
 
   private patchSelection(selection: { asset: string; timeframe: string; horizon: string }): void {
     const current = this.form.getRawValue();
-    const changed =
-      current.asset !== selection.asset ||
-      current.timeframe !== selection.timeframe ||
-      current.horizon !== selection.horizon;
+    const updates: Partial<typeof selection> = {};
+    if (current.asset !== selection.asset) updates.asset = selection.asset;
+    if (current.timeframe !== selection.timeframe) updates.timeframe = selection.timeframe;
+    if (current.horizon !== selection.horizon) updates.horizon = selection.horizon;
 
-    if (!changed) return;
-
-    this.form.patchValue(
-      {
-        asset: selection.asset,
-        timeframe: selection.timeframe,
-        horizon: selection.horizon,
-      },
-      { emitEvent: true }
-    );
+    if (Object.keys(updates).length) this.form.patchValue(updates);
   }
 
   private normalizeLimit(limit: number): number {
@@ -394,31 +309,4 @@ export class HistoryComponent {
     return this.historyLimitOptions.includes(parsed as any) ? parsed : 25;
   }
 
-  private normalizeOffset(offset: number): number {
-    const parsed = Number(offset);
-    if (Number.isNaN(parsed)) return 0;
-    return Math.max(0, parsed);
-  }
-
-  private activeTotal(vm: HistoryVm): number | null {
-    switch (this.activeTable) {
-      case 'features':
-        return vm.features.meta.total ?? null;
-      case 'predictions':
-        return vm.predictions.meta.total ?? null;
-      default:
-        return vm.prices.meta.total ?? null;
-    }
-  }
-
-  private activeRowsLength(vm: HistoryVm): number {
-    switch (this.activeTable) {
-      case 'features':
-        return vm.features.data.length;
-      case 'predictions':
-        return vm.predictions.data.length;
-      default:
-        return vm.prices.data.length;
-    }
-  }
 }
