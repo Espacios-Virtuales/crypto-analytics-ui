@@ -46,14 +46,33 @@ describe('PublicLandingComponent', () => {
     const compare = host.querySelector('.compare-preview') as HTMLElement;
     const history = host.querySelector('.history-preview') as HTMLElement;
 
-    expect(pulse.textContent).toContain('sin cotizaciones ni señales');
+    expect(pulse.textContent).toContain('Vista ilustrativa · datos de ejemplo');
+    expect(pulse.textContent).toContain('Valores ficticios, sin consulta de mercado ni orden de trading.');
     expect(compare.textContent).toContain('no corresponden a un análisis ejecutado');
     expect(history.textContent).toContain(
       'no representa precio, rendimiento, tendencia o predicción',
     );
-    expect(pulse.textContent).not.toContain('BTC / USD');
-    expect(pulse.textContent).not.toContain('Marco: 4h');
-    expect(pulse.textContent).not.toContain('$—');
+    expect(pulse.querySelector('svg[role="img"] title')?.textContent).toBe('Evolución ilustrativa');
+    expect(pulse.querySelector('figcaption')?.textContent).toContain('sin escala de mercado');
+    expect(pulse.textContent).toContain('Activo A · temporalidad 4 h');
+    expect(pulse.textContent).toContain('Precio actual · ejemplo');
+    expect(pulse.textContent).toContain('NEUTRAL');
+  });
+
+  it('shows the four dashboard metric categories with fictitious values in Analiza', () => {
+    const section = fixture.nativeElement.querySelector('#analiza') as HTMLElement;
+    const cards = section.querySelectorAll('.landing__analyze-grid article');
+
+    expect(section.querySelector('h2')?.textContent).toBe('Los indicadores que necesitas, en una misma vista.');
+    expect(section.textContent).toContain('datos ficticios del Activo A · sin análisis ejecutado');
+    expect(Array.from(cards, card => card.querySelector('h3')?.textContent)).toEqual([
+      'Precio actual', 'Indicadores técnicos', 'Predicción ML', 'Señal derivada',
+    ]);
+    expect(cards[1].textContent).toContain('RSI');
+    expect(cards[1].textContent).toContain('MACD');
+    expect(cards[1].textContent).toContain('Volatilidad');
+    expect(cards[2].textContent).toContain('Horizonte de ejemplo: 24 h');
+    expect(cards[3].textContent).toContain('NEUTRAL');
   });
 
   it('uses semantic examples for comparison and an ordered conceptual history', () => {
