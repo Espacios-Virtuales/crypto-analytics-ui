@@ -286,19 +286,188 @@ h2 {
   font-size: 0.62rem;
   letter-spacing: 0.08em;
 }
-.landing__section { padding:clamp(4.5rem,10vw,8rem) 0; }.landing__section--soft { background:color-mix(in srgb, var(--crypto-surface) 35%, transparent); border-block:1px solid var(--crypto-border); }.landing__section-heading { max-width:43rem; margin-bottom:2.5rem; }.landing__section-heading p:last-child,.landing__split p { color:var(--crypto-text-muted); line-height:1.7; }.landing__split { display:grid; grid-template-columns:minmax(0,.9fr) minmax(18rem,1.1fr); gap:clamp(2rem,10vw,9rem); align-items:center; }.landing__waypoint { position:relative; padding-left:1.35rem; }.landing__waypoint::before { position:absolute; top:.15rem; bottom:.15rem; left:0; width:2px; border-radius:999px; background:linear-gradient(to bottom,var(--crypto-accent-value),color-mix(in srgb,var(--crypto-accent-value) 16%,transparent) 72%); content:''; }.landing__feature-list { display:grid; gap:.75rem; padding:0; margin:0; list-style:none; }.landing__feature-list li { display:grid; gap:.2rem; padding:1rem 1.2rem; border:1px solid var(--crypto-border); border-left-color:color-mix(in srgb,var(--crypto-accent-tech) 48%,transparent); border-radius:var(--crypto-radius); background:var(--crypto-surface); }.landing__feature-list span { color:var(--crypto-accent-tech-strong); font-weight:700; }.landing__feature-list small { color:var(--crypto-text-muted); }
+.landing__section { padding:clamp(4.5rem,10vw,8rem) 0; }.landing__section--soft { background:color-mix(in srgb, var(--crypto-surface) 35%, transparent); border-block:1px solid var(--crypto-border); }.landing__section-heading { max-width:43rem; margin-bottom:2.5rem; }.landing__section-heading p:last-child,.landing__split p { color:var(--crypto-text-muted); line-height:1.7; }.landing__split { display:grid; grid-template-columns:minmax(0,.9fr) minmax(18rem,1.1fr); gap:clamp(2rem,10vw,9rem); align-items:center; }.landing__waypoint { position:relative; padding-left:1.35rem; }.landing__waypoint::before { position:absolute; top:.15rem; bottom:.15rem; left:0; width:2px; border-radius:999px; background:linear-gradient(to bottom,var(--crypto-accent-value),color-mix(in srgb,var(--crypto-accent-value) 16%,transparent) 72%); content:''; }
 .pulse-panel,.compare-preview,.history-preview { border:1px solid var(--crypto-border); border-radius:var(--crypto-radius-lg); background:linear-gradient(145deg,var(--crypto-surface-soft),var(--crypto-surface)); box-shadow:var(--crypto-shadow); }
 .product-preview__badge { display:inline-flex; width:fit-content; align-items:center; min-height:1.65rem; padding:.25rem .55rem; border:1px solid color-mix(in srgb,var(--crypto-accent-tech) 42%,transparent); border-radius:999px; color:var(--crypto-accent-tech-strong) !important; background:var(--crypto-glow-tech); font-size:.62rem !important; font-weight:800; letter-spacing:.1em; line-height:1; text-transform:uppercase; }
-.pulse-panel { position:relative; overflow:hidden; }.pulse-panel::after { position:absolute; inset:0; background:linear-gradient(90deg,var(--crypto-ring-tech) 1px,transparent 1px),linear-gradient(var(--crypto-ring-tech) 1px,transparent 1px); background-size:3rem 3rem; content:''; mask-image:linear-gradient(to bottom,black,transparent 70%); opacity:.32; pointer-events:none; }.pulse-panel__header { position:relative; z-index:1; display:flex; align-items:end; justify-content:space-between; gap:2rem; padding:1.35rem 1.5rem; border-bottom:1px solid var(--crypto-border); background:color-mix(in srgb,var(--crypto-bg-elevated) 68%,transparent); }.pulse-panel__header > div { display:grid; gap:.65rem; }.pulse-panel__header h3,.compare-preview__header h3,.history-preview h3 { margin:0; color:var(--crypto-text); font-size:1.12rem; letter-spacing:-.02em; }.pulse-panel__header p { max-width:19rem; margin:0; color:var(--crypto-text-muted); font-size:.76rem; line-height:1.5; text-align:right; }.pulse-panel__body { position:relative; z-index:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(15rem,1.3fr) minmax(0,1fr); gap:1rem; align-items:stretch; padding:1.5rem; }.pulse-panel__stage,.pulse-panel__context { min-width:0; border:1px solid var(--crypto-border); border-radius:var(--crypto-radius); background:color-mix(in srgb,var(--crypto-bg-elevated) 82%,transparent); }.pulse-panel__stage { display:grid; grid-template-columns:auto 1fr; align-content:start; gap:.3rem .65rem; padding:1.15rem; }.pulse-panel__stage b { grid-row:span 3; color:var(--crypto-accent-tech-strong); font-size:.68rem; letter-spacing:.08em; }.pulse-panel__stage span { color:var(--crypto-text-muted); font-size:.66rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }.pulse-panel__stage strong { font-size:1rem; line-height:1.3; }.pulse-panel__stage small { color:var(--crypto-text-muted); font-size:.72rem; line-height:1.5; }.pulse-panel__context { display:grid; align-content:center; gap:.85rem; padding:1.15rem; border-color:color-mix(in srgb,var(--crypto-accent-tech) 32%,transparent); text-align:center; }.pulse-panel__context > span { color:var(--crypto-text); font-size:.78rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }.pulse-panel__context ul { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; padding:0; margin:0; list-style:none; }.pulse-panel__context li { padding:.6rem .35rem; border:1px solid var(--crypto-border); border-radius:var(--crypto-radius-sm); color:var(--crypto-text-muted); background:var(--crypto-surface); font-size:.68rem; }
-.compare-preview { overflow:hidden; }.compare-preview__header { display:grid; gap:.65rem; padding:1.25rem 1.35rem; border-bottom:1px solid var(--crypto-border); background:color-mix(in srgb,var(--crypto-bg-elevated) 68%,transparent); }.compare-preview__header p,.history-preview header p { margin:0; color:var(--crypto-text-muted); font-size:.72rem; line-height:1.5; }.compare-preview__table-wrap { padding:.65rem; }.compare-preview table { width:100%; border-spacing:0 .45rem; border-collapse:separate; color:var(--crypto-text-muted); font-size:.72rem; }.compare-preview thead { font-size:.62rem; letter-spacing:.07em; text-transform:uppercase; }.compare-preview th,.compare-preview td { padding:.65rem .7rem; text-align:left; }.compare-preview tbody th,.compare-preview tbody td { border-block:1px solid var(--crypto-border); background:color-mix(in srgb,var(--crypto-bg-elevated) 76%,transparent); }.compare-preview tbody th { border-left:1px solid var(--crypto-border); border-radius:var(--crypto-radius-sm) 0 0 var(--crypto-radius-sm); }.compare-preview tbody td:last-child { border-right:1px solid var(--crypto-border); border-radius:0 var(--crypto-radius-sm) var(--crypto-radius-sm) 0; }.compare-preview tbody th { display:grid; gap:.12rem; }.compare-preview tbody strong { color:var(--crypto-text); font-size:.86rem; }.compare-preview tbody small { color:var(--crypto-text-muted); font-weight:500; }.compare-preview tbody td:last-child span { display:inline-flex; padding:.28rem .5rem; border:1px solid color-mix(in srgb,var(--crypto-accent-tech) 30%,transparent); border-radius:999px; color:var(--crypto-accent-tech-strong); background:var(--crypto-glow-tech); font-size:.64rem; font-weight:700; white-space:nowrap; }
-.history-preview { overflow:hidden; }.history-preview header { display:grid; gap:.65rem; padding:1.25rem 1.35rem; border-bottom:1px solid var(--crypto-border); background:color-mix(in srgb,var(--crypto-bg-elevated) 68%,transparent); }.history-preview__timeline { position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.75rem; padding:1.6rem 1.35rem 1.35rem; margin:0; list-style:none; }.history-preview__timeline::before { position:absolute; top:2.65rem; right:12%; left:12%; height:1px; background:color-mix(in srgb,var(--crypto-accent-tech) 36%,transparent); content:''; }.history-preview__timeline li { position:relative; display:grid; justify-items:center; gap:.3rem; min-width:0; text-align:center; }.history-preview__timeline b { z-index:1; display:grid; width:2.1rem; height:2.1rem; place-items:center; border:1px solid var(--crypto-accent-tech); border-radius:50%; color:var(--crypto-accent-tech-strong); background:var(--crypto-bg-elevated); font-size:.67rem; }.history-preview__timeline span { color:var(--crypto-text); font-size:.75rem; font-weight:700; }.history-preview__timeline small { color:var(--crypto-text-muted); font-size:.64rem; line-height:1.35; }
+.pulse-panel { overflow: hidden; }
+.pulse-panel__header { display:flex; justify-content:space-between; align-items:end; gap:2rem; padding:1.25rem 1.5rem; border-bottom:1px solid var(--crypto-border); background:var(--crypto-bg-elevated); }
+.pulse-panel__header > div { display:grid; gap:.55rem; }
+.pulse-panel__header h3 { margin:0; font-size:1.15rem; }
+.pulse-panel__header h3 span,.pulse-panel__header p { color:var(--crypto-text-muted); font-size:.78rem; font-weight:500; }
+.pulse-panel__header p { max-width:18rem; margin:0; line-height:1.5; text-align:right; }
+.pulse-panel__body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,.8fr); gap:1.5rem; align-items:center; padding:1.5rem; }
+.pulse-panel__metric,.pulse-panel__signal { display:grid; align-content:center; gap:.45rem; min-width:0; }
+.pulse-panel__metric > span,.pulse-panel__signal > span { color:var(--crypto-text-muted); font-size:.72rem; font-weight:700; }
+.pulse-panel__metric strong { font-size:clamp(1.7rem,3vw,2.35rem); letter-spacing:-.04em; white-space:nowrap; }
+.pulse-panel__metric strong small { display:block; color:var(--crypto-text-muted); font-size:.72rem; font-weight:500; letter-spacing:0; }
+.pulse-panel__signal small { color:var(--crypto-text-muted); font-size:.72rem; line-height:1.5; }
+.pulse-panel__chart { min-width:0; margin:0; }
+.pulse-panel__chart svg { display:block; width:100%; height:6.25rem; overflow:visible; }
+.pulse-panel__chart-guide { fill:none; stroke:var(--crypto-border); stroke-width:1; vector-effect:non-scaling-stroke; }
+.pulse-panel__chart-line { fill:none; stroke:var(--crypto-accent-tech-strong); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.pulse-panel__chart figcaption { margin-top:.35rem; color:var(--crypto-text-muted); font-size:.68rem; }
+.pulse-panel__signal { padding-left:1.25rem; border-left:1px solid var(--crypto-border); }
+.pulse-panel__signal strong { width:fit-content; padding:.45rem .7rem; border:1px solid var(--crypto-neutral); border-radius:var(--crypto-radius-sm); color:var(--crypto-text); background:var(--crypto-bg-elevated); font-size:.92rem; letter-spacing:.04em; }
+.landing__analyze-heading { max-width:48rem; margin-bottom:2.5rem; }
+.landing__analyze-heading p:last-child { color:var(--crypto-text-muted); line-height:1.7; }
+.landing__analyze-note { margin:0 0 .9rem; color:var(--crypto-text-muted); font-size:.76rem; }
+.landing__analyze-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.8rem; }
+.landing__analyze-grid article { min-width:0; padding:1.25rem; border:1px solid var(--crypto-border); border-top:2px solid var(--crypto-accent-tech); border-radius:var(--crypto-radius); background:var(--crypto-surface); }
+.landing__analyze-grid article > span { color:var(--crypto-accent-tech-strong); font-size:.66rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+.landing__analyze-grid h3 { margin:.55rem 0 1.1rem; font-size:1rem; }
+.landing__analyze-grid strong { display:block; font-size:1.5rem; letter-spacing:-.03em; }
+.landing__analyze-grid strong small { display:block; color:var(--crypto-text-muted); font-size:.7rem; font-weight:500; letter-spacing:0; }
+.landing__analyze-grid p { margin:.8rem 0 0; color:var(--crypto-text-muted); font-size:.75rem; line-height:1.5; }
+.landing__analyze-grid dl { display:grid; gap:.3rem; margin:0; }
+.landing__analyze-grid dl div { display:flex; justify-content:space-between; gap:.5rem; font-size:.76rem; }
+.landing__analyze-grid dt { color:var(--crypto-text-muted); }
+.landing__analyze-grid dd { margin:0; color:var(--crypto-text); font-weight:700; }
+.landing__analyze-grid .landing__analyze-neutral { color:var(--crypto-text); font-size:1.1rem; letter-spacing:.04em; }
+.compare-preview__header h3,.history-preview h3 { margin:0; color:var(--crypto-text); font-size:1.12rem; letter-spacing:-.02em; }
+.landing__predict { border-top:1px solid var(--crypto-border); }
+.landing__predict-heading,.landing__compare-heading { max-width:48rem; margin-bottom:2.5rem; }
+.landing__predict-layout { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(15rem,.7fr); gap:1rem; }
+.prediction-preview,.prediction-summary { min-width:0; margin:0; border:1px solid var(--crypto-border); border-radius:var(--crypto-radius-lg); background:var(--crypto-surface); }
+.prediction-preview { overflow:hidden; }
+.prediction-preview__header { display:flex; justify-content:space-between; align-items:end; gap:1rem; padding:1.2rem 1.35rem; border-bottom:1px solid var(--crypto-border); }
+.prediction-preview__header > div { display:grid; gap:.6rem; }
+.prediction-preview__header h3 { margin:0; font-size:1.1rem; }
+.prediction-preview__header > span { color:var(--crypto-text-muted); font-size:.75rem; }
+.prediction-preview__chart,.history-preview__chart { overflow-x:auto; margin:1rem 1.35rem 0; border-radius:var(--crypto-radius-sm); }
+.prediction-preview__chart:focus-visible,.history-preview__chart:focus-visible { outline:2px solid var(--crypto-accent-tech-strong); outline-offset:2px; }
+.prediction-preview__chart svg,.history-preview__chart svg { display:block; width:100%; min-width:420px; height:auto; background:var(--crypto-bg-elevated); }
+.prediction-preview__axis path { fill:none; stroke:var(--crypto-border); stroke-width:1; }
+.prediction-preview__axis text { fill:var(--crypto-text-muted); font-size:12px; font-family:Inter,system-ui,sans-serif; }
+.prediction-preview__observed,.prediction-preview__estimated { fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.prediction-preview__observed { stroke:var(--crypto-accent-tech-strong); }
+.prediction-preview__estimated { stroke:var(--crypto-text); stroke-dasharray:8 6; }
+.prediction-preview__boundary { fill:none; stroke:var(--crypto-neutral); stroke-dasharray:4 5; }
+.prediction-preview__observed-point { fill:var(--crypto-accent-tech-strong); }
+.prediction-preview__estimated-point { fill:var(--crypto-text); }
+.prediction-preview figcaption { padding:0 1.35rem 1.2rem; }
+.prediction-preview__legend { display:flex; flex-wrap:wrap; gap:.6rem 1.5rem; padding:0; margin:0 0 .6rem; list-style:none; }
+.prediction-preview__legend li { display:flex; align-items:center; gap:.5rem; font-size:.76rem; }
+.prediction-preview__legend-observed,.prediction-preview__legend-estimated { width:1.5rem; border-top:3px solid var(--crypto-accent-tech-strong); }
+.prediction-preview__legend-estimated { border-top-color:var(--crypto-text); border-top-style:dashed; }
+.prediction-preview figcaption p { margin:0; color:var(--crypto-text-muted); font-size:.72rem; line-height:1.5; }
+.prediction-preview .prediction-preview__scroll-hint { display:none; }
+.prediction-summary { display:grid; align-content:start; gap:1rem; padding:1.35rem; }
+.prediction-summary > span,.trading-preview__reading > span { color:var(--crypto-accent-tech-strong); font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+.prediction-summary > strong { font-size:clamp(1.8rem,3vw,2.4rem); letter-spacing:-.04em; }
+.prediction-summary > strong small { display:block; color:var(--crypto-text-muted); font-size:.75rem; font-weight:500; letter-spacing:0; }
+.prediction-summary dl,.trading-preview dl { display:grid; gap:.65rem; margin:0; }
+.prediction-summary dl div,.trading-preview dl div { display:grid; gap:.2rem; padding-top:.65rem; border-top:1px solid var(--crypto-border); }
+.prediction-summary dt,.trading-preview dt { color:var(--crypto-text-muted); font-size:.72rem; }
+.prediction-summary dd,.trading-preview dd { margin:0; font-size:.84rem; font-weight:700; }
+.prediction-summary p,.trading-preview__reading p { margin:0; color:var(--crypto-text-muted); font-size:.75rem; line-height:1.55; }
+.trading-preview__scope { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; padding:1rem 1.35rem; border-bottom:1px solid var(--crypto-border); }
+.trading-preview__scope > div { display:grid; gap:.25rem; min-width:0; padding:.75rem; border:1px solid var(--crypto-border); border-radius:var(--crypto-radius-sm); background:var(--crypto-bg-elevated); }
+.trading-preview__scope span { color:var(--crypto-text-muted); font-size:.68rem; }
+.trading-preview__scope strong { overflow-wrap:anywhere; font-size:.85rem; }
+.trading-preview__body { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:1.5rem; padding:1.35rem; }
+.trading-preview__reading,.trading-preview__context { display:grid; align-content:start; gap:1rem; min-width:0; }
+.trading-preview__reading > strong { width:fit-content; padding:.4rem .7rem; border:1px solid var(--crypto-neutral); border-radius:var(--crypto-radius-sm); color:var(--crypto-text); font-size:1.1rem; }
+.trading-preview__context { padding-left:1.5rem; border-left:1px solid var(--crypto-border); }
+.trading-preview__context h4 { margin:0; font-size:1rem; }
+.trading-preview__context dl div { display:flex; justify-content:space-between; gap:1rem; }
+.trading-preview__context figure { margin:0; }
+.trading-preview__context svg { display:block; width:100%; height:5rem; }
+.trading-preview__chart-guide { fill:none; stroke:var(--crypto-border); stroke-width:1; vector-effect:non-scaling-stroke; }
+.trading-preview__chart-line { fill:none; stroke:var(--crypto-accent-tech-strong); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.trading-preview__context figcaption { margin-top:.4rem; color:var(--crypto-text-muted); font-size:.7rem; }
+.compare-preview { overflow:hidden; }.compare-preview__header { display:grid; gap:.65rem; padding:1.25rem 1.35rem; border-bottom:1px solid var(--crypto-border); background:var(--crypto-bg-elevated); }.compare-preview__header p { margin:0; color:var(--crypto-text-muted); font-size:.72rem; line-height:1.5; }
+.landing__history-heading { max-width:48rem; margin-bottom:2.5rem; }
+.history-preview__figure { margin:0; }
+.history-preview__points { fill:var(--crypto-accent-tech-strong); }
+.history-preview__figure figcaption { padding:.6rem 1.35rem 1.2rem; }
+.history-preview__legend { display:inline-flex; align-items:center; gap:.5rem; font-size:.76rem; }
+.history-preview__figure figcaption p { margin:.5rem 0 0; color:var(--crypto-text-muted); font-size:.72rem; line-height:1.5; }
+.history-preview__metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; margin:0; padding:1.2rem 1.35rem; border-top:1px solid var(--crypto-border); }
+.history-preview__metrics div { display:grid; gap:.45rem; min-width:0; padding:1rem; border:1px solid var(--crypto-border); border-radius:var(--crypto-radius-sm); background:var(--crypto-bg-elevated); }
+.history-preview__metrics dt { color:var(--crypto-text-muted); font-size:.72rem; }
+.history-preview__metrics dd { margin:0; font-size:1.45rem; font-weight:700; letter-spacing:-.03em; }
+.history-preview__metrics small { display:block; color:var(--crypto-text-muted); font-size:.68rem; font-weight:500; letter-spacing:0; }
+.landing__communications { border-top:1px solid var(--crypto-border); }
+.communications-preview { overflow:hidden; border:1px solid var(--crypto-border); border-radius:var(--crypto-radius-lg); background:var(--crypto-surface); }
+.communications-preview__header { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:1.1rem 1.35rem; border-bottom:1px solid var(--crypto-border); background:var(--crypto-bg-elevated); }
+.communications-preview__header h3 { margin:0; font-size:1.05rem; }
+.communications-preview__header span { color:var(--crypto-text-muted); font-size:.72rem; }
+.communications-preview ul { padding:0; margin:0; list-style:none; }
+.communications-preview li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:1.5rem; padding:1.15rem 1.35rem; }
+.communications-preview li + li { border-top:1px solid var(--crypto-border); }
+.communications-preview h4 { margin:0 0 .35rem; font-size:.96rem; }
+.communications-preview li p { max-width:46rem; margin:0; color:var(--crypto-text-muted); font-size:.8rem; line-height:1.55; }
+.communications-preview__status { display:inline-flex; align-items:center; justify-content:center; min-width:7.5rem; padding:.35rem .65rem; border:1px solid currentColor; border-radius:999px; font-size:.7rem; font-weight:700; white-space:nowrap; }
+.communications-preview__status--validation { color:var(--crypto-warning); }
+.communications-preview__status--implemented { color:var(--crypto-success); }
+.communications-preview__status--future { color:var(--crypto-text-muted); }
+.history-preview { overflow:hidden; }.history-preview header { display:flex; justify-content:space-between; align-items:end; gap:1rem; padding:1.25rem 1.35rem; border-bottom:1px solid var(--crypto-border); background:var(--crypto-bg-elevated); }.history-preview header > div { display:grid; gap:.65rem; }.history-preview header p { margin:0; color:var(--crypto-text-muted); font-size:.72rem; line-height:1.5; }
 .landing__flow { display:grid; grid-template-columns:repeat(5,1fr); gap:.75rem; padding:0; margin:0; list-style:none; }.landing__flow li { position:relative; padding:1rem; border:1px solid var(--crypto-border); border-radius:var(--crypto-radius); background:var(--crypto-surface); font-weight:700; }.landing__flow li:not(:last-child)::after { position:absolute; top:50%; right:-.65rem; color:var(--crypto-accent-tech); content:'→'; transform:translateY(-50%); }.landing__flow-human { border-color:color-mix(in srgb, var(--crypto-accent-value) 60%, transparent) !important; color:var(--crypto-accent-value-strong); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--crypto-accent-value) 8%,transparent); }.landing__principles { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }.landing__principles article { padding:1.5rem; border-top:2px solid var(--crypto-accent-tech); background:var(--crypto-surface); }.landing__principles .landing__principle--human { border-top-color:var(--crypto-accent-value); background:linear-gradient(155deg,color-mix(in srgb,var(--crypto-accent-value) 7%,var(--crypto-surface)),var(--crypto-surface)); }.landing__principle--human h3 { color:var(--crypto-accent-value-strong); }.landing__principles h3 { margin-bottom:.65rem; font-size:1.05rem; }.landing__principles p { margin:0; color:var(--crypto-text-muted); line-height:1.6; }.landing__cta { padding:5.5rem 0; text-align:center; border-top:1px solid var(--crypto-border); background:radial-gradient(circle at 50% 120%,color-mix(in srgb, var(--crypto-accent-value) 14%, transparent),transparent 34rem); }.landing__cta h2 { max-width:36rem; margin-inline:auto; }.landing__footer { display:flex; justify-content:space-between; gap:1rem; padding-block:1.75rem; color:var(--crypto-text-muted); font-size:.82rem; }
+
+.landing__signals { border-top: 1px solid var(--crypto-border); }
+.landing__signals-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(2rem, 6vw, 5rem);
+  align-items: start;
+}
+.landing__signals-copy { display: grid; gap: 1.5rem; min-width: 0; }
+.landing__signals-copy h3 { margin-bottom: 0.5rem; color: var(--crypto-text); font-size: 1.12rem; }
+.landing__signals-copy p { margin: 0; color: var(--crypto-text-muted); line-height: 1.7; }
+.landing__signals-copy .landing__signals-conclusion {
+  padding-left: 1.2rem;
+  border-left: 2px solid var(--crypto-accent-value);
+  color: var(--crypto-text);
+}
+.landing__signals-preview {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--crypto-border);
+  border-radius: var(--crypto-radius-lg);
+  background: linear-gradient(145deg, var(--crypto-surface-soft), var(--crypto-surface));
+  box-shadow: var(--crypto-shadow);
+}
+.landing__signals-preview-header {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.25rem 1.35rem;
+  border-bottom: 1px solid var(--crypto-border);
+  background: color-mix(in srgb, var(--crypto-bg-elevated) 68%, transparent);
+}
+.landing__signals-preview-header h3 { margin: 0; font-size: 1.12rem; }
+.landing__signals-fields { display: grid; gap: 0.5rem; margin: 0; padding: 1.25rem 1.35rem; }
+.landing__signals-fields > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.75rem;
+  border: 1px solid var(--crypto-border);
+  border-radius: var(--crypto-radius-sm);
+  background: var(--crypto-bg-elevated);
+}
+.landing__signals-fields dt { color: var(--crypto-text-muted); font-size: 0.78rem; }
+.landing__signals-fields dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-weight: 700; }
+.landing__signals-direction { color: var(--crypto-success); }
+.landing__signals-note {
+  margin: 0;
+  padding: 0 1.35rem 1.25rem;
+  color: var(--crypto-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.landing__signals-link { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.5rem; margin-top: 2rem; }
 
 @media (max-width: 991.98px) {
   .landing__header { gap: 1rem; }
   .landing__nav { gap: 0; }
   .landing__hero-content { grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.8fr); gap: 2rem; }
   h1 { font-size: clamp(3.25rem, 7vw, 4.5rem); }
+  .landing__signals-grid { grid-template-columns: minmax(0, 1fr); }
+  .pulse-panel__body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .pulse-panel__signal { grid-column: 1 / -1; padding: 1rem 0 0; border-left: 0; border-top: 1px solid var(--crypto-border); }
+  .landing__analyze-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .landing__predict-layout { grid-template-columns:1fr; }
 }
 
 @media (max-width: 767.98px) {
@@ -429,27 +598,26 @@ h2 {
   .landing__split,
   .pulse-panel__body,
   .landing__principles { grid-template-columns: 1fr; }
-
-  .pulse-panel__header { align-items: start; flex-direction: column; gap: 0.75rem; }
+  .pulse-panel__header { align-items: start; flex-direction: column; gap: .75rem; }
   .pulse-panel__header p { max-width: none; text-align: left; }
-  .pulse-panel__context ul { grid-template-columns: 1fr; }
-  .compare-preview table,
-  .compare-preview tbody,
-  .compare-preview tr { display: grid; }
-  .compare-preview thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-  .compare-preview tbody { gap: 0.6rem; }
-  .compare-preview tbody tr { grid-template-columns: 1fr auto; border: 1px solid var(--crypto-border); border-radius: var(--crypto-radius-sm); background: color-mix(in srgb,var(--crypto-bg-elevated) 76%,transparent); }
-  .compare-preview tbody th,
-  .compare-preview tbody td,
-  .compare-preview tbody td:last-child { border: 0; border-radius: 0; background: transparent; }
-  .compare-preview tbody th { grid-column: 1 / -1; border-bottom: 1px solid var(--crypto-border); }
-  .compare-preview tbody td:last-child { justify-self: end; }
-  .history-preview__timeline { grid-template-columns: 1fr; gap: 1rem; }
-  .history-preview__timeline::before { top: 2rem; bottom: 2rem; left: 2.38rem; width: 1px; height: auto; }
-  .history-preview__timeline li { grid-template-columns: 2.1rem 1fr; justify-items: start; text-align: left; }
-  .history-preview__timeline b { grid-row: span 2; }
+  .pulse-panel__signal { grid-column: auto; }
+  .landing__analyze-grid { grid-template-columns: 1fr; }
+  .prediction-preview__header { align-items:start; flex-direction:column; }
+  .prediction-preview__axis text { font-size:18px; }
+  .prediction-preview .prediction-preview__scroll-hint { display:block; margin-top:.6rem; }
+  .trading-preview__scope { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .trading-preview__scope > div:first-child { grid-column:1 / -1; }
+  .trading-preview__body { grid-template-columns:1fr; }
+  .trading-preview__context { padding:1rem 0 0; border-left:0; border-top:1px solid var(--crypto-border); }
+  .history-preview header { align-items:start; flex-direction:column; }
+  .history-preview__metrics { grid-template-columns:1fr; }
+  .communications-preview__header { align-items:start; flex-direction:column; gap:.3rem; }
+  .communications-preview li { grid-template-columns:1fr; gap:.75rem; }
+  .communications-preview__status { justify-self:start; }
+
   .landing__flow { grid-template-columns: 1fr; }
   .landing__flow li:not(:last-child)::after { top: auto; right: auto; bottom: -0.72rem; left: 50%; transform: translateX(-50%) rotate(90deg); }
+  .landing__signals-fields > div { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
   .landing__footer { flex-direction: column; }
 }
 
