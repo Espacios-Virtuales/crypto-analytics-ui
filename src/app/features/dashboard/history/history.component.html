@@ -22,7 +22,7 @@
     <div class="history-filters">
     <div class="history-field">
       <label class="form-label" for="history-asset">Activo</label>
-      <select id="history-asset" class="form-select history-select" [formControl]="form.controls.asset" (change)="resetOffset()">
+      <select id="history-asset" class="form-select history-select" [formControl]="form.controls.asset">
         <ng-container *ngIf="assets$ | async as assets">
           <option *ngFor="let item of assets" [value]="item.asset">
             {{ item.asset }}
@@ -33,7 +33,7 @@
 
     <div class="history-field">
       <label class="form-label" for="history-timeframe">Temporalidad</label>
-      <select id="history-timeframe" class="form-select history-select" [formControl]="form.controls.timeframe" (change)="resetOffset()">
+      <select id="history-timeframe" class="form-select history-select" [formControl]="form.controls.timeframe">
         <ng-container *ngIf="selectedMarketOptions$ | async as options">
           <option *ngFor="let tf of options.timeframes" [value]="tf">
             {{ tf }}
@@ -44,7 +44,7 @@
 
     <div class="history-field">
       <label class="form-label" for="history-horizon">Horizonte</label>
-      <select id="history-horizon" class="form-select history-select" [formControl]="form.controls.horizon" (change)="resetOffset()">
+      <select id="history-horizon" class="form-select history-select" [formControl]="form.controls.horizon">
         <ng-container *ngIf="selectedMarketOptions$ | async as options">
           <option *ngFor="let hz of options.horizons" [value]="hz">
             {{ hz }}
@@ -62,8 +62,8 @@
     </div>
 
     <div class="history-field">
-      <label class="form-label" for="history-limit">Registros</label>
-      <select id="history-limit" class="form-select history-select" [formControl]="form.controls.limit" (change)="resetOffset()">
+      <label class="form-label" for="history-limit">Observaciones en gráficos</label>
+      <select id="history-limit" class="form-select history-select" [formControl]="form.controls.limit">
         <option *ngFor="let limit of historyLimitOptions" [ngValue]="limit">{{ limit }}</option>
       </select>
     </div>
@@ -160,161 +160,6 @@
         </div>
       </div>
 
-      <div class="history-table-toolbar">
-        <div class="history-table-tabs" aria-label="Seleccionar conjunto de datos">
-          <button
-            type="button"
-            class="btn btn-sm"
-            [class.btn-primary]="activeTable === 'prices'"
-            [class.btn-outline-primary]="activeTable !== 'prices'"
-            [attr.aria-pressed]="activeTable === 'prices'"
-            (click)="setActiveTable('prices')">
-            Prices
-          </button>
-
-          <button
-            type="button"
-            class="btn btn-sm"
-            [class.btn-primary]="activeTable === 'features'"
-            [class.btn-outline-primary]="activeTable !== 'features'"
-            [attr.aria-pressed]="activeTable === 'features'"
-            (click)="setActiveTable('features')">
-            Features
-          </button>
-
-          <button
-            type="button"
-            class="btn btn-sm"
-            [class.btn-primary]="activeTable === 'predictions'"
-            [class.btn-outline-primary]="activeTable !== 'predictions'"
-            [attr.aria-pressed]="activeTable === 'predictions'"
-            (click)="setActiveTable('predictions')">
-            Predictions
-          </button>
-        </div>
-
-        <div class="history-pagination" aria-label="Paginación del histórico">
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-secondary"
-            [disabled]="!canGoPrevious()"
-            (click)="previousPage()">
-            Anterior
-          </button>
-          <small>{{ paginationLabel(vm) }}</small>
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-secondary"
-            [disabled]="!canGoNext(vm)"
-            (click)="nextPage(vm)">
-            Siguiente
-          </button>
-        </div>
-      </div>
-
-      <div class="card crypto-card history-card shadow-sm" *ngIf="activeTable === 'prices'">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <strong>Prices</strong>
-          <small class="text-muted">
-            {{ vm.prices.meta.asset }} / {{ vm.prices.meta.timeframe }} · {{ monetaryCode() }}
-          </small>
-        </div>
-
-        <div class="table-responsive">
-          <table class="table table-sm table-hover align-middle mb-0 history-table">
-            <thead>
-              <tr>
-                <th title="Hora local Chile">Hora local Chile</th>
-                <th>close</th>
-                <th>volume</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let row of vm.prices.data">
-                <td title="Hora local Chile">{{ row.ts_utc | cryptoTimestamp }}</td>
-                <td>{{ formatTableMoney(row.close) }}</td>
-                <td>{{ row.volume | number:'1.2-2' }}</td>
-              </tr>
-
-              <tr *ngIf="!vm.prices.data.length">
-                <td colspan="3" class="text-center text-muted py-3">
-                  Sin datos de precios.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card crypto-card history-card shadow-sm" *ngIf="activeTable === 'features'">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <strong>Features</strong>
-          <small class="text-muted">
-            {{ vm.features.meta.asset }} / {{ vm.features.meta.timeframe }}
-          </small>
-        </div>
-
-        <div class="table-responsive">
-          <table class="table table-sm table-hover align-middle mb-0 history-table">
-            <thead>
-              <tr>
-                <th title="Hora local Chile">Hora local Chile</th>
-                <th>rsi</th>
-                <th>macd</th>
-                <th>volatility</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let row of vm.features.data">
-                <td title="Hora local Chile">{{ row.ts_utc | cryptoTimestamp }}</td>
-                <td>{{ row.rsi | number:'1.2-2' }}</td>
-                <td>{{ row.macd | number:'1.2-4' }}</td>
-                <td>{{ row.volatility | number:'1.2-4' }}</td>
-              </tr>
-
-              <tr *ngIf="!vm.features.data.length">
-                <td colspan="4" class="text-center text-muted py-3">
-                  Sin datos de features.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card crypto-card history-card shadow-sm" *ngIf="activeTable === 'predictions'">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <strong>Predictions</strong>
-          <small class="text-muted">
-            {{ vm.predictions.meta.horizon }} · {{ monetaryCode() }}
-          </small>
-        </div>
-
-        <div class="table-responsive">
-          <table class="table table-sm table-hover align-middle mb-0 history-table">
-            <thead>
-              <tr>
-                <th title="Hora local Chile">Hora local Chile</th>
-                <th>y_hat</th>
-                <th>confidence</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let row of vm.predictions.data">
-                <td title="Hora local Chile">{{ row.ts_utc | cryptoTimestamp }}</td>
-                <td>{{ formatTableMoney(row.y_hat) }}</td>
-                <td>{{ row.confidence | number:'1.2-4' }}</td>
-              </tr>
-
-              <tr *ngIf="!vm.predictions.data.length">
-                <td colspan="3" class="text-center text-muted py-3">
-                  Sin datos de predicciones.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
     </ng-container>
   </ng-container>
 

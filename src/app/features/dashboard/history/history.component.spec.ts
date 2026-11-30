@@ -1,0 +1,159 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { of, Subject, throwError } from 'rxjs';
+
+import { AssetsService } from '../../../core/services/assets.service';
+import { HistoryService } from '../../../core/services/history.service';
+import { LineChartComponent } from '../../../shared/components/line-chart/line-chart.component';
+import { HistoryComponent } from './history.component';
+
+describe('HistoryComponent', () => {
+  let fixture: ComponentFixture<HistoryComponent>;
+  let component: HistoryComponent;
+  let history: jasmine.SpyObj<HistoryService>;
+
+  const assets = [
+    { asset: 'BTC', timeframes: ['1m', '5m'], horizons: ['5m', '10m'] },
+    { asset: 'ETH', timeframes: ['15m'], horizons: ['15m'] },
+  ];
+  const prices = {
+    meta: { asset: 'BTC', timeframe: '1m' },
+    data: [
+      { ts_utc: '2026-01-02T00:00:00Z', close: 120 },
+      { ts_utc: '2026-01-01T00:00:00Z', close: 110 },
+    ],
+  };
+  const features = {
+    meta: { asset: 'BTC', timeframe: '1m' },
+    data: [
+      { ts_utc: '2026-01-02T00:00:00Z', rsi: 54, macd: 1.2 },
+      { ts_utc: '2026-01-01T00:00:00Z', rsi: 48, macd: 0.8 },
+    ],
+  };
+  const predictions = {
+    meta: { asset: 'BTC', timeframe: '1m', horizon: '5m' },
+    data: [
+      { ts_utc: '2026-01-02T00:00:00Z', y_hat: 123 },
+      { ts_utc: '2026-01-01T00:00:00Z', y_hat: 113 },
+    ],
+  };
+
+  beforeEach(async () => {
+    history = jasmine.createSpyObj<HistoryService>('HistoryService', [
+      'getPrices', 'getFeatures', 'getPredictions',
+    ]);
+    history.getPrices.and.returnValue(of(prices as any));
+    history.getFeatures.and.returnValue(of(features as any));
+    history.getPredictions.and.returnValue(of(predictions as any));
+
+    await TestBed.configureTestingModule({
+      imports: [HistoryComponent],
+      providers: [
+        { provide: AssetsService, useValue: { list: () => of(assets) } },
+        { provide: HistoryService, useValue: history },
+      ],
+    }).compileComponents();
+  });
+
+  function mount(): HTMLElement {
+    fixture = TestBed.createComponent(HistoryComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('keeps three KPIs, two charts and all filters without table navigation', () => {
+    const host = mount();
+    expect(host.querySelectorAll('.history-metric-card').length).toBe(3);
+    expect(host.querySelectorAll('app-line-chart').length).toBe(2);
+    expect(host.textContent).toContain('Último cierre');
+    expect(host.textContent).toContain('Última predicción');
+    expect(host.textContent).toContain('Último RSI');
+    expect(host.querySelectorAll('.history-filters select').length).toBe(5);
+    expect(host.querySelector('label[for="history-limit"]')?.textContent).toBe('Observaciones en gráficos');
+    expect(host.querySelector('table, .history-table-tabs, .history-pagination, .history-table-toolbar')).toBeNull();
+    expect(host.textContent).not.toContain('Anterior');
+    expect(host.textContent).not.toContain('Siguiente');
+  });
+
+  it('requests all three histories with the selected limit and offset zero', () => {
+    history.getPrices.and.callFake(query => of({
+      ...prices,
+      data: query.limit === 50 ? prices.data.slice(0, 1) : prices.data,
+    } as any));
+    mount();
+    component.form.controls.limit.setValue(50);
+    fixture.detectChanges();
+
+    expect(history.getPrices).toHaveBeenCalledWith(jasmine.objectContaining({
+      asset: 'BTC', timeframe: '1m', limit: 50, offset: 0, order: 'desc',
+    }));
+    expect(history.getFeatures).toHaveBeenCalledWith(jasmine.objectContaining({
+      asset: 'BTC', timeframe: '1m', limit: 50, offset: 0, order: 'desc',
+    }));
+    expect(history.getPredictions).toHaveBeenCalledWith(jasmine.objectContaining({
+      asset: 'BTC', timeframe: '1m', horizon: '5m', limit: 50, offset: 0, order: 'desc',
+    }));
+    const priceChart = fixture.debugElement.queryAll(By.directive(LineChartComponent))[0]
+      .componentInstance as LineChartComponent;
+    expect(priceChart.seriesA.length).toBe(1);
+  });
+
+  it('updates asset, timeframe and horizon without dropping the chart queries', () => {
+    mount();
+    component.form.controls.timeframe.setValue('5m');
+    component.form.controls.horizon.setValue('10m');
+    fixture.detectChanges();
+    expect(history.getPredictions).toHaveBeenCalledWith(jasmine.objectContaining({
+      asset: 'BTC', timeframe: '5m', horizon: '10m', offset: 0,
+    }));
+
+    component.form.controls.asset.setValue('ETH');
+    fixture.detectChanges();
+    expect(component.form.controls.timeframe.value).toBe('15m');
+    expect(component.form.controls.horizon.value).toBe('15m');
+    expect(history.getPrices).toHaveBeenCalledWith(jasmine.objectContaining({ asset: 'ETH', timeframe: '15m' }));
+    expect(history.getFeatures).toHaveBeenCalledWith(jasmine.objectContaining({ asset: 'ETH', timeframe: '15m' }));
+    expect(history.getPredictions).toHaveBeenCalledWith(jasmine.objectContaining({ asset: 'ETH', timeframe: '15m', horizon: '15m' }));
+  });
+
+  it('preserves chronological series and currency conversion', () => {
+    mount();
+    let charts = fixture.debugElement.queryAll(By.directive(LineChartComponent))
+      .map(item => item.componentInstance as LineChartComponent);
+    expect(charts[0].seriesA.map(point => point.value)).toEqual([110, 120]);
+    expect(charts[0].seriesB.map(point => point.value)).toEqual([113, 123]);
+    expect(charts[1].seriesA.map(point => point.value)).toEqual([48, 54]);
+    expect(charts[1].seriesB.map(point => point.value)).toEqual([0.8, 1.2]);
+
+    component.form.controls.displayQuote.setValue('CLP');
+    fixture.detectChanges();
+    charts = fixture.debugElement.queryAll(By.directive(LineChartComponent))
+      .map(item => item.componentInstance as LineChartComponent);
+    expect(charts[0].seriesA.map(point => point.value)).toEqual([104500, 114000]);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('114.000 CLP');
+  });
+
+  it('retains loading and empty chart states', () => {
+    const pending = new Subject<any>();
+    history.getPrices.and.returnValue(pending);
+    history.getFeatures.and.returnValue(of({ ...features, data: [] } as any));
+    history.getPredictions.and.returnValue(of({ ...predictions, data: [] } as any));
+    const host = mount();
+    expect(host.textContent).toContain('Cargando datos...');
+
+    pending.next({ ...prices, data: [] });
+    pending.complete();
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Sin datos suficientes para graficar.');
+  });
+
+  it('retains the historical query error state', () => {
+    spyOn(console, 'error');
+    history.getPrices.and.returnValue(throwError(() => new Error('offline')));
+    const host = mount();
+    expect(component.historyError()).toContain('No se pudieron cargar los datos');
+    expect(host.textContent).toContain('No se pudieron cargar los datos');
+  });
+});
