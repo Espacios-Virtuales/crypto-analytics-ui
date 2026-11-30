@@ -127,24 +127,33 @@
     </div>
   </section>
 
-  <section id="sigue" class="landing__section" aria-labelledby="sigue-title" tabindex="-1"><div class="crypto-container landing__split"><div class="landing__waypoint" cryptoReveal><p class="crypto-eyebrow crypto-value">04 · SIGUE</p><h2 id="sigue-title">La evolución importa.</h2><p>El histórico y los metadatos ayudan a situar una observación presente dentro de una secuencia.</p></div><article class="history-preview" cryptoReveal aria-labelledby="history-preview-title" aria-describedby="history-preview-note"><header><span class="product-preview__badge">Esquema conceptual</span><h3 id="history-preview-title">Secuencia de observaciones</h3><p id="history-preview-note">Orden ilustrativo · no representa precio, rendimiento, tendencia o predicción.</p></header><ol class="history-preview__timeline" aria-label="Cuatro momentos conceptuales con igual valor visual"><li><b>A</b><span>Momento</span><small>Contexto asociado</small></li><li><b>B</b><span>Momento</span><small>Contexto asociado</small></li><li><b>C</b><span>Momento</span><small>Contexto asociado</small></li><li><b>D</b><span>Momento</span><small>Contexto asociado</small></li></ol></article></div></section>
+  <section id="sigue" class="landing__section" aria-labelledby="sigue-title" tabindex="-1">
+    <div class="crypto-container">
+      <div class="landing__waypoint landing__history-heading" cryptoReveal><p class="crypto-eyebrow crypto-value">04 · SIGUE</p><h2 id="sigue-title">Sigue el mercado. Comprende su evolución.</h2><p>Consulta la evolución de los activos, revisa sus indicadores y contrasta las lecturas del modelo a través del tiempo. Cada observación incorpora contexto para ayudarte a reconocer cambios y tendencias.</p></div>
+      <article class="history-preview" cryptoReveal aria-labelledby="history-preview-title" aria-describedby="history-preview-note">
+        <header><div><span class="product-preview__badge">Vista ilustrativa del histórico · datos de ejemplo</span><h3 id="history-preview-title">Trayectoria del Activo A</h3></div><p>Temporalidad 1 día · valores en unidades ficticias</p></header>
+        <figure class="history-preview__figure"><div class="history-preview__chart" tabindex="0" aria-label="Gráfico histórico ilustrativo; desplazamiento horizontal disponible"><svg viewBox="0 0 600 250" role="img" aria-labelledby="history-chart-title history-chart-desc"><title id="history-chart-title">Evolución del cierre histórico del Activo A</title><desc id="history-chart-desc">Siete cierres ficticios observados, del día 1 al día 7, en una escala de 116 a 124 unidades. El último cierre ilustrativo es 122 unidades.</desc><g class="prediction-preview__axis"><path d="M70 45H550 M70 100H550 M70 155H550 M70 190H550"/><text x="5" y="49">124 u.</text><text x="5" y="104">120 u.</text><text x="5" y="159">116 u.</text><text x="70" y="220">Día 1</text><text x="225" y="220">Día 3</text><text x="385" y="220">Día 5</text><text x="520" y="220">Día 7</text></g><path class="prediction-preview__observed" d="M70 141 L150 114 L230 128 L310 86 L390 100 L470 76 L550 73"/><g class="history-preview__points"><circle cx="70" cy="141" r="4"/><circle cx="150" cy="114" r="4"/><circle cx="230" cy="128" r="4"/><circle cx="310" cy="86" r="4"/><circle cx="390" cy="100" r="4"/><circle cx="470" cy="76" r="4"/><circle cx="550" cy="73" r="4"/></g></svg></div><figcaption><span class="history-preview__legend"><span class="prediction-preview__legend-observed" aria-hidden="true"></span>Cierre observado</span><p id="history-preview-note">Serie temporal ficticia; los puntos identifican observaciones, no proyecciones. Desplaza el gráfico en pantallas pequeñas.</p></figcaption></figure>
+        <dl class="history-preview__metrics"><div><dt>Último cierre</dt><dd>122,00 <small>u. ficticias</small></dd></div><div><dt>Última predicción</dt><dd>123,00 <small>u. ficticias · horizonte 24 h</small></dd></div><div><dt>Último RSI</dt><dd>54 <small>indicador de ejemplo</small></dd></div></dl>
+      </article>
+    </div>
+  </section>
 
   <section class="landing__section landing__signals" aria-labelledby="signals-title">
     <div class="crypto-container">
       <div class="landing__section-heading">
         <p class="crypto-eyebrow">LECTURA DE SEÑALES</p>
         <h2 id="signals-title">Señales con contexto.</h2>
-        <p>Una señal BUY o SELL es una interpretación del modelo sobre los datos disponibles. Se lee junto a los indicadores, la temporalidad y el horizonte; no es una orden ni una recomendación.</p>
+        <p>Las señales BUY o SELL resumen una interpretación del modelo. Su lectura depende de los datos e indicadores disponibles; no constituyen órdenes ni recomendaciones.</p>
       </div>
       <div class="landing__signals-grid">
         <div class="landing__signals-copy">
           <div>
             <h3>Qué expresa la confianza</h3>
-            <p>El puntaje expresa el grado de confianza que el modelo atribuye a su interpretación en ese contexto. No equivale a una probabilidad de acierto demostrada ni anticipa rentabilidad.</p>
+            <p>El puntaje expresa la confianza que el modelo atribuye a esa lectura. No equivale a una probabilidad de acierto demostrada ni anticipa rentabilidad.</p>
           </div>
           <div>
             <h3>El tiempo cambia la lectura</h3>
-            <p>La temporalidad indica el intervalo de los datos observados. El horizonte sitúa el período al que se refiere la lectura. Ambos son necesarios para interpretar la señal.</p>
+            <p>La temporalidad identifica el intervalo observado; el horizonte, el período al que apunta la lectura. Sin ambos, una señal pierde contexto.</p>
           </div>
           <p class="landing__signals-conclusion">Los datos y el contexto ayudan a evaluar una señal. La decisión final corresponde a cada persona; Crypto Analytics no ejecuta órdenes.</p>
         </div>
@@ -164,6 +173,21 @@
         </article>
       </div>
       <a class="landing__text-link landing__signals-link" href="#flujo" (click)="navigateToSection('flujo')">Ver el flujo analítico <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <section class="landing__section landing__communications" aria-labelledby="communications-title">
+    <div class="crypto-container">
+      <div class="landing__section-heading"><p class="crypto-eyebrow">SEGUIMIENTO Y COMUNICACIONES</p><h2 id="communications-title">El mercado evoluciona. Mantente informado.</h2><p>Complementa tu análisis con comunicaciones sobre las señales y los movimientos relevantes de los activos que sigues.</p></div>
+      <div class="communications-preview">
+        <div class="communications-preview__header"><h3>Canales y reportes</h3><span>Estado de capacidades</span></div>
+        <ul>
+          <li><div><h4>Alertas BUY/SELL por correo</h4><p>Recibe avisos sobre señales que cumplen los criterios configurados de confianza, fuerza y vigencia.</p></div><span class="communications-preview__status communications-preview__status--validation">En validación</span></li>
+          <li><div><h4>Reportes diarios</h4><p>Revisa el análisis diario de los activos mediante los reportes programados por correo.</p></div><span class="communications-preview__status communications-preview__status--implemented">Implementado</span></li>
+          <li><div><h4>Boletines semanales</h4><p>Una síntesis periódica para revisar la evolución del mercado y las principales observaciones.</p></div><span class="communications-preview__status communications-preview__status--future">Planificado</span></li>
+          <li><div><h4>WhatsApp y Telegram</h4><p>Canales adicionales de comunicación previstos para etapas posteriores.</p></div><span class="communications-preview__status communications-preview__status--future">Próximamente</span></li>
+        </ul>
+      </div>
     </div>
   </section>
 

@@ -55,9 +55,8 @@ describe('PublicLandingComponent', () => {
     expect(pulse.textContent).toContain('Valores ficticios, sin consulta de mercado ni orden de trading.');
     expect(compare.textContent).toContain('Vista ilustrativa de Trading Mode');
     expect(compare.textContent).toContain('Datos ficticios del Activo A');
-    expect(history.textContent).toContain(
-      'no representa precio, rendimiento, tendencia o predicción',
-    );
+    expect(history.textContent).toContain('Vista ilustrativa del histórico · datos de ejemplo');
+    expect(history.textContent).toContain('Serie temporal ficticia');
     expect(pulse.querySelector('svg[role="img"] title')?.textContent).toBe('Evolución ilustrativa');
     expect(pulse.querySelector('figcaption')?.textContent).toContain('sin escala de mercado');
     expect(pulse.textContent).toContain('Activo A · temporalidad 4 h');
@@ -81,12 +80,23 @@ describe('PublicLandingComponent', () => {
     expect(cards[3].textContent).toContain('NEUTRAL');
   });
 
-  it('keeps the ordered conceptual history after the new sections', () => {
+  it('shows a historical close series and the three summary metrics', () => {
     const host = fixture.nativeElement as HTMLElement;
-    const historyMoments = host.querySelectorAll('.history-preview__timeline li');
+    const history = host.querySelector('.history-preview') as HTMLElement;
+    const chart = history.querySelector('svg[role="img"]') as SVGElement;
+    const metricNames = Array.from(history.querySelectorAll('.history-preview__metrics dt'), item => item.textContent);
 
-    expect(historyMoments.length).toBe(4);
     expect(host.querySelector('#sigue .crypto-eyebrow')?.textContent).toBe('04 · SIGUE');
+    expect(host.querySelector('#sigue h2')?.textContent).toBe('Sigue el mercado. Comprende su evolución.');
+    expect(history.textContent).toContain('Temporalidad 1 día · valores en unidades ficticias');
+    expect(chart.querySelector('title')?.textContent).toBe('Evolución del cierre histórico del Activo A');
+    expect(chart.querySelector('desc')?.textContent).toContain('del día 1 al día 7');
+    expect(chart.querySelectorAll('.history-preview__points circle').length).toBe(7);
+    expect(history.querySelector('.history-preview__legend')?.textContent).toContain('Cierre observado');
+    expect(metricNames).toEqual(['Último cierre', 'Última predicción', 'Último RSI']);
+    expect(history.textContent).toContain('122,00');
+    expect(history.textContent).toContain('123,00');
+    expect(history.querySelector('.prediction-preview__estimated')).toBeNull();
   });
 
   it('orders Analiza, Predice, Compara, Sigue and Flujo without removing signal context', () => {
@@ -95,6 +105,8 @@ describe('PublicLandingComponent', () => {
       'analiza', 'predice', 'compara', 'sigue', 'flujo',
     ]);
     expect(host.querySelector('#sigue')?.nextElementSibling?.classList.contains('landing__signals')).toBeTrue();
+    expect(host.querySelector('.landing__signals')?.nextElementSibling?.classList.contains('landing__communications')).toBeTrue();
+    expect(host.querySelector('.landing__communications')?.nextElementSibling?.id).toBe('flujo');
     expect(host.querySelector('#predice .crypto-eyebrow')?.textContent).toBe('02 · PREDICE');
     expect(host.querySelector('#compara .crypto-eyebrow')?.textContent).toBe('03 · COMPARA');
   });
@@ -132,21 +144,35 @@ describe('PublicLandingComponent', () => {
     expect(preview.querySelector('form, select, button')).toBeNull();
   });
 
-  it('places the signal explanation between Sigue and Flujo with the approved context', () => {
+  it('keeps the signal explanation after Sigue with its essential context', () => {
     const host = fixture.nativeElement as HTMLElement;
     const section = host.querySelector('.landing__signals') as HTMLElement;
     const title = section.querySelector('h2') as HTMLHeadingElement;
 
     expect(host.querySelector('#sigue')?.nextElementSibling).toBe(section);
-    expect(section.nextElementSibling?.id).toBe('flujo');
+    expect(section.nextElementSibling?.classList.contains('landing__communications')).toBeTrue();
     expect(section.getAttribute('aria-labelledby')).toBe(title.id);
     expect(title.textContent).toBe('Señales con contexto.');
     expect(Array.from(section.querySelectorAll('h3'), heading => heading.textContent)).toContain('Qué expresa la confianza');
     expect(Array.from(section.querySelectorAll('h3'), heading => heading.textContent)).toContain('El tiempo cambia la lectura');
     expect(section.textContent).toContain('No equivale a una probabilidad de acierto demostrada');
-    expect(section.textContent).toContain('La temporalidad indica el intervalo de los datos observados');
-    expect(section.textContent).toContain('El horizonte sitúa el período al que se refiere la lectura');
+    expect(section.textContent).toContain('La temporalidad identifica el intervalo observado');
+    expect(section.textContent).toContain('el horizonte, el período al que apunta la lectura');
     expect(section.textContent).toContain('La decisión final corresponde a cada persona');
+  });
+
+  it('labels communication capabilities by current, validating and future status', () => {
+    const section = fixture.nativeElement.querySelector('.landing__communications') as HTMLElement;
+    const rows = Array.from(section.querySelectorAll('.communications-preview li'));
+    const names = rows.map(row => row.querySelector('h4')?.textContent);
+    const statuses = rows.map(row => row.querySelector('.communications-preview__status')?.textContent);
+
+    expect(section.querySelector('h2')?.textContent).toBe('El mercado evoluciona. Mantente informado.');
+    expect(names).toEqual(['Alertas BUY/SELL por correo', 'Reportes diarios', 'Boletines semanales', 'WhatsApp y Telegram']);
+    expect(statuses).toEqual(['En validación', 'Implementado', 'Planificado', 'Próximamente']);
+    expect(rows[0].textContent).toContain('confianza, fuerza y vigencia');
+    expect(rows[1].textContent).toContain('reportes programados por correo');
+    expect(section.querySelector('form, input, button, a')).toBeNull();
   });
 
   it('labels the fictitious signal and presents its fields as a description list', () => {
