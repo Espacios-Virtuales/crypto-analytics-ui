@@ -28,15 +28,20 @@ describe('PublicLandingComponent', () => {
 
     expect(Array.from(desktopLinks, link => link.hash)).toEqual([
       '#analiza',
+      '#predice',
       '#compara',
       '#sigue',
       '#flujo',
     ]);
     expect(Array.from(mobileLinks, link => link.hash)).toEqual([
       '#analiza',
+      '#predice',
       '#compara',
       '#sigue',
       '#flujo',
+    ]);
+    expect(Array.from(mobileLinks, link => link.querySelector('b')?.textContent)).toEqual([
+      '01', '02', '03', '04', '05',
     ]);
   });
 
@@ -48,7 +53,8 @@ describe('PublicLandingComponent', () => {
 
     expect(pulse.textContent).toContain('Vista ilustrativa · datos de ejemplo');
     expect(pulse.textContent).toContain('Valores ficticios, sin consulta de mercado ni orden de trading.');
-    expect(compare.textContent).toContain('no corresponden a un análisis ejecutado');
+    expect(compare.textContent).toContain('Vista ilustrativa de Trading Mode');
+    expect(compare.textContent).toContain('Datos ficticios del Activo A');
     expect(history.textContent).toContain(
       'no representa precio, rendimiento, tendencia o predicción',
     );
@@ -75,17 +81,55 @@ describe('PublicLandingComponent', () => {
     expect(cards[3].textContent).toContain('NEUTRAL');
   });
 
-  it('uses semantic examples for comparison and an ordered conceptual history', () => {
+  it('keeps the ordered conceptual history after the new sections', () => {
     const host = fixture.nativeElement as HTMLElement;
-    const assets = Array.from(
-      host.querySelectorAll<HTMLTableCellElement>('.compare-preview tbody th strong'),
-      cell => cell.textContent,
-    );
     const historyMoments = host.querySelectorAll('.history-preview__timeline li');
 
-    expect(assets).toEqual(['BTC', 'ETH', 'SOL']);
     expect(historyMoments.length).toBe(4);
-    expect(host.querySelector('.compare-preview table')).not.toBeNull();
+    expect(host.querySelector('#sigue .crypto-eyebrow')?.textContent).toBe('04 · SIGUE');
+  });
+
+  it('orders Analiza, Predice, Compara, Sigue and Flujo without removing signal context', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    expect(Array.from(host.querySelectorAll('main > section[id]'), section => section.id)).toEqual([
+      'analiza', 'predice', 'compara', 'sigue', 'flujo',
+    ]);
+    expect(host.querySelector('#sigue')?.nextElementSibling?.classList.contains('landing__signals')).toBeTrue();
+    expect(host.querySelector('#predice .crypto-eyebrow')?.textContent).toBe('02 · PREDICE');
+    expect(host.querySelector('#compara .crypto-eyebrow')?.textContent).toBe('03 · COMPARA');
+  });
+
+  it('distinguishes observed and predicted chart series with accessible labels and fictitious units', () => {
+    const section = fixture.nativeElement.querySelector('#predice') as HTMLElement;
+    const chart = section.querySelector('svg[role="img"]') as SVGElement;
+    const legend = Array.from(section.querySelectorAll('.prediction-preview__legend li'), item => item.textContent?.trim());
+
+    expect(section.textContent).toContain('Simulación visual · datos ficticios');
+    expect(chart.querySelector('title')?.textContent).toBe('Precio observado frente a predicción ML');
+    expect(chart.querySelector('desc')?.textContent).toContain('misma escala, de 116 a 124');
+    expect(chart.querySelector('.prediction-preview__observed')).not.toBeNull();
+    expect(chart.querySelector('.prediction-preview__estimated')).not.toBeNull();
+    expect(legend).toEqual(['Precio observado', 'Predicción ML']);
+    expect(section.textContent).toContain('unidades ficticias');
+    expect(section.textContent).toContain('Horizonte');
+    expect(section.textContent).toContain('72/100 · puntaje ilustrativo');
+    expect(section.textContent).toContain('no equivale a una probabilidad de acierto');
+  });
+
+  it('presents Trading Mode as a static contextual example', () => {
+    const preview = fixture.nativeElement.querySelector('.trading-preview') as HTMLElement;
+
+    expect(preview.textContent).toContain('Vista ilustrativa de Trading Mode');
+    expect(preview.textContent).toContain('Activo A (ficticio)');
+    expect(preview.textContent).toContain('Señal consolidada');
+    expect(preview.textContent).toContain('NEUTRAL');
+    expect(preview.textContent).toContain('58/100 · puntaje ilustrativo');
+    expect(preview.textContent).toContain('Fuerza de la señal');
+    expect(preview.textContent).toContain('RSI');
+    expect(preview.textContent).toContain('MACD');
+    expect(preview.textContent).toContain('Volatilidad');
+    expect(preview.querySelector('svg title')?.textContent).toBe('Evolución de mercado ilustrativa');
+    expect(preview.querySelector('form, select, button')).toBeNull();
   });
 
   it('places the signal explanation between Sigue and Flujo with the approved context', () => {
@@ -142,7 +186,7 @@ describe('PublicLandingComponent', () => {
     const waypoints = host.querySelectorAll('.landing__waypoint > .crypto-value');
     const humanOutcome = host.querySelector('.landing__principle--human');
 
-    expect(waypoints.length).toBe(3);
+    expect(waypoints.length).toBe(4);
     expect(humanOutcome?.textContent).toContain('Decisión humana');
     expect(host.querySelector('.landing__login--primary.crypto-value')).toBeNull();
   });
@@ -192,6 +236,20 @@ describe('PublicLandingComponent', () => {
     component.toggleMobileMenu();
 
     component.navigateToSection('compara');
+    tick();
+
+    expect(component.mobileMenuOpen()).toBeFalse();
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+  }));
+
+  it('moves focus to Predice from the mobile navigation', fakeAsync(() => {
+    const host = fixture.nativeElement as HTMLElement;
+    const destination = host.querySelector('#predice') as HTMLElement;
+    const link = host.querySelector('.landing__mobile-nav a[href="#predice"]') as HTMLAnchorElement;
+    const focusSpy = spyOn(destination, 'focus');
+    component.toggleMobileMenu();
+
+    link.click();
     tick();
 
     expect(component.mobileMenuOpen()).toBeFalse();
