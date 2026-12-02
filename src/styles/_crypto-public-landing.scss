@@ -77,6 +77,9 @@ display: block;
 }
 
 .landing__nav a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
   padding: 0.6rem 0.75rem;
   border-radius: var(--crypto-radius-sm);
 }
@@ -303,13 +306,12 @@ h2 {
 .pulse-panel__signal small { color:var(--crypto-text-muted); font-size:.72rem; line-height:1.5; }
 .pulse-panel__chart { min-width:0; margin:0; }
 .pulse-panel__chart svg { display:block; width:100%; height:6.25rem; overflow:visible; }
-.pulse-panel__chart-guide { fill:none; stroke:var(--crypto-border); stroke-width:1; vector-effect:non-scaling-stroke; }
-.pulse-panel__chart-line { fill:none; stroke:var(--crypto-accent-tech-strong); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.pulse-panel__chart-guide,.trading-preview__chart-guide { fill:none; stroke:var(--crypto-border); stroke-width:1; vector-effect:non-scaling-stroke; }
+.pulse-panel__chart-line,.trading-preview__chart-line { fill:none; stroke:var(--crypto-accent-tech-strong); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
 .pulse-panel__chart figcaption { margin-top:.35rem; color:var(--crypto-text-muted); font-size:.68rem; }
 .pulse-panel__signal { padding-left:1.25rem; border-left:1px solid var(--crypto-border); }
 .pulse-panel__signal strong { width:fit-content; padding:.45rem .7rem; border:1px solid var(--crypto-neutral); border-radius:var(--crypto-radius-sm); color:var(--crypto-text); background:var(--crypto-bg-elevated); font-size:.92rem; letter-spacing:.04em; }
 .landing__analyze-heading { max-width:48rem; margin-bottom:2.5rem; }
-.landing__analyze-heading p:last-child { color:var(--crypto-text-muted); line-height:1.7; }
 .landing__analyze-note { margin:0 0 .9rem; color:var(--crypto-text-muted); font-size:.76rem; }
 .landing__analyze-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.8rem; }
 .landing__analyze-grid article { min-width:0; padding:1.25rem; border:1px solid var(--crypto-border); border-top:2px solid var(--crypto-accent-tech); border-radius:var(--crypto-radius); background:var(--crypto-surface); }
@@ -322,7 +324,7 @@ h2 {
 .landing__analyze-grid dl div { display:flex; justify-content:space-between; gap:.5rem; font-size:.76rem; }
 .landing__analyze-grid dt { color:var(--crypto-text-muted); }
 .landing__analyze-grid dd { margin:0; color:var(--crypto-text); font-weight:700; }
-.landing__analyze-grid .landing__analyze-neutral { color:var(--crypto-text); font-size:1.1rem; letter-spacing:.04em; }
+.landing__analyze-grid .landing__analyze-signal { color:var(--crypto-text); font-size:1.1rem; letter-spacing:.04em; }
 .compare-preview__header h3,.history-preview h3 { margin:0; color:var(--crypto-text); font-size:1.12rem; letter-spacing:-.02em; }
 .landing__predict { border-top:1px solid var(--crypto-border); }
 .landing__predict-heading,.landing__compare-heading { max-width:48rem; margin-bottom:2.5rem; }
@@ -372,8 +374,6 @@ h2 {
 .trading-preview__context dl div { display:flex; justify-content:space-between; gap:1rem; }
 .trading-preview__context figure { margin:0; }
 .trading-preview__context svg { display:block; width:100%; height:5rem; }
-.trading-preview__chart-guide { fill:none; stroke:var(--crypto-border); stroke-width:1; vector-effect:non-scaling-stroke; }
-.trading-preview__chart-line { fill:none; stroke:var(--crypto-accent-tech-strong); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
 .trading-preview__context figcaption { margin-top:.4rem; color:var(--crypto-text-muted); font-size:.7rem; }
 .compare-preview { overflow:hidden; }.compare-preview__header { display:grid; gap:.65rem; padding:1.25rem 1.35rem; border-bottom:1px solid var(--crypto-border); background:var(--crypto-bg-elevated); }.compare-preview__header p { margin:0; color:var(--crypto-text-muted); font-size:.72rem; line-height:1.5; }
 .landing__history-heading { max-width:48rem; margin-bottom:2.5rem; }
@@ -619,6 +619,11 @@ h2 {
   .landing__flow li:not(:last-child)::after { top: auto; right: auto; bottom: -0.72rem; left: 50%; transform: translateX(-50%) rotate(90deg); }
   .landing__signals-fields > div { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
   .landing__footer { flex-direction: column; }
+}
+
+@media (max-width: 399.98px) {
+  .landing__header { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; padding-block: 0.5rem; }
+  .landing__header-actions { justify-self: end; }
 }
 
 .landing__brand:focus,
