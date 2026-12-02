@@ -61,7 +61,7 @@ describe('PublicLandingComponent', () => {
     expect(pulse.querySelector('figcaption')?.textContent).toContain('sin escala de mercado');
     expect(pulse.textContent).toContain('Activo A · temporalidad 4 h');
     expect(pulse.textContent).toContain('Precio actual · ejemplo');
-    expect(pulse.textContent).toContain('NEUTRAL');
+    expect(pulse.textContent).toContain('HOLD');
   });
 
   it('shows the four dashboard metric categories with fictitious values in Analiza', () => {
@@ -77,7 +77,8 @@ describe('PublicLandingComponent', () => {
     expect(cards[1].textContent).toContain('MACD');
     expect(cards[1].textContent).toContain('Volatilidad');
     expect(cards[2].textContent).toContain('Horizonte de ejemplo: 24 h');
-    expect(cards[3].textContent).toContain('NEUTRAL');
+    expect(cards[2].textContent).toContain('123,00');
+    expect(cards[3].textContent).toContain('HOLD');
   });
 
   it('shows a historical close series and the three summary metrics', () => {
@@ -134,14 +135,36 @@ describe('PublicLandingComponent', () => {
     expect(preview.textContent).toContain('Vista ilustrativa de Trading Mode');
     expect(preview.textContent).toContain('Activo A (ficticio)');
     expect(preview.textContent).toContain('Señal consolidada');
-    expect(preview.textContent).toContain('NEUTRAL');
-    expect(preview.textContent).toContain('58/100 · puntaje ilustrativo');
+    expect(preview.textContent).toContain('HOLD');
+    expect(preview.textContent).toContain('72/100 · puntaje ilustrativo');
+    expect(preview.textContent).toContain('123,00 u. frente a 120,00 u.');
     expect(preview.textContent).toContain('Fuerza de la señal');
     expect(preview.textContent).toContain('RSI');
     expect(preview.textContent).toContain('MACD');
     expect(preview.textContent).toContain('Volatilidad');
     expect(preview.querySelector('svg title')?.textContent).toBe('Evolución de mercado ilustrativa');
     expect(preview.querySelector('form, select, button')).toBeNull();
+  });
+
+  it('keeps the Activo A example consistent and separates the BUY scenario', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const pulse = host.querySelector('.pulse-panel') as HTMLElement;
+    const analyze = host.querySelector('#analiza') as HTMLElement;
+    const predict = host.querySelector('#predice') as HTMLElement;
+    const compare = host.querySelector('#compara') as HTMLElement;
+    const independentSignal = host.querySelector('.landing__signals-preview') as HTMLElement;
+
+    expect(pulse.textContent).toContain('120,00');
+    expect(analyze.textContent).toContain('120,00');
+    expect(analyze.textContent).toContain('123,00');
+    expect(predict.textContent).toContain('120,00');
+    expect(predict.textContent).toContain('123,00');
+    expect(compare.textContent).toContain('120,00');
+    expect(compare.textContent).toContain('123,00');
+    expect([pulse, analyze, compare].every(section => section.textContent?.includes('HOLD'))).toBeTrue();
+    expect(independentSignal.textContent).toContain('Activo B (ficticio)');
+    expect(independentSignal.textContent).toContain('BUY');
+    expect(host.textContent).not.toContain('NEUTRAL');
   });
 
   it('keeps the signal explanation after Sigue with its essential context', () => {
@@ -182,9 +205,9 @@ describe('PublicLandingComponent', () => {
       row.querySelector('dd')?.textContent,
     ]);
 
-    expect(preview.querySelector('h3')?.textContent).toBe('Ejemplo ficticio · sin análisis ejecutado');
+    expect(preview.querySelector('h3')?.textContent).toBe('Escenario independiente y ficticio · sin análisis ejecutado');
     expect(fields).toEqual([
-      ['Activo', 'Activo A (ficticio)'],
+      ['Activo', 'Activo B (ficticio)'],
       ['Dirección', 'BUY'],
       ['Confianza', '72/100 · puntaje ilustrativo'],
       ['Temporalidad', '4 h'],
