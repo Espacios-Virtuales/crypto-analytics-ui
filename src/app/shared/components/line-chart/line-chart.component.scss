@@ -158,3 +158,6 @@
       font-size: 8.5px;
     }
   }
+.chart-scroll { max-width: 100%; overflow-x: auto; }
+.chart-scroll:focus-visible { outline: 3px solid var(--crypto-focus, #2563eb); outline-offset: 2px; }
+.chart-scroll svg { min-width: 900px; }

@@ -63,14 +63,14 @@ describe('HistoryComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('keeps three KPIs, two charts and all filters without table navigation', () => {
+  it('keeps three KPIs, independent charts and filters without table navigation', () => {
     const host = mount();
     expect(host.querySelectorAll('.history-metric-card').length).toBe(3);
-    expect(host.querySelectorAll('app-line-chart').length).toBe(2);
+    expect(host.querySelectorAll('app-line-chart').length).toBe(4);
     expect(host.textContent).toContain('Último cierre');
     expect(host.textContent).toContain('Última predicción');
     expect(host.textContent).toContain('Último RSI');
-    expect(host.querySelectorAll('.history-filters select').length).toBe(5);
+    expect(host.querySelectorAll('.history-filters select').length).toBe(4);
     expect(host.querySelector('label[for="history-limit"]')?.textContent).toBe('Observaciones en gráficos');
     expect(host.querySelector('table, .history-table-tabs, .history-pagination, .history-table-toolbar')).toBeNull();
     expect(host.textContent).not.toContain('Anterior');
@@ -118,21 +118,16 @@ describe('HistoryComponent', () => {
     expect(history.getPredictions).toHaveBeenCalledWith(jasmine.objectContaining({ asset: 'ETH', timeframe: '15m', horizon: '15m' }));
   });
 
-  it('preserves chronological series and currency conversion', () => {
-    mount();
-    let charts = fixture.debugElement.queryAll(By.directive(LineChartComponent))
+  it('preserves native values, time order and separate indicator scales without unsupported FX', () => {
+    const host = mount();
+    const charts = fixture.debugElement.queryAll(By.directive(LineChartComponent))
       .map(item => item.componentInstance as LineChartComponent);
-    expect(charts[0].seriesA.map(point => point.value)).toEqual([110, 120]);
-    expect(charts[0].seriesB.map(point => point.value)).toEqual([113, 123]);
-    expect(charts[1].seriesA.map(point => point.value)).toEqual([48, 54]);
-    expect(charts[1].seriesB.map(point => point.value)).toEqual([0.8, 1.2]);
-
-    component.form.controls.displayQuote.setValue('CLP');
-    fixture.detectChanges();
-    charts = fixture.debugElement.queryAll(By.directive(LineChartComponent))
-      .map(item => item.componentInstance as LineChartComponent);
-    expect(charts[0].seriesA.map(point => point.value)).toEqual([104500, 114000]);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('114.000 CLP');
+    expect(charts[0].pointsA.map(point => point.value)).toEqual([110, 120]);
+    expect(charts[1].pointsA.map(point => point.value)).toEqual([113, 123]);
+    expect(charts[2].pointsA.map(point => point.value)).toEqual([48, 54]);
+    expect(charts[3].pointsA.map(point => point.value)).toEqual([0.8, 1.2]);
+    expect(host.textContent).toContain('unidad de cotización no verificada');
+    expect(host.querySelector('#history-currency')).toBeNull();
   });
 
   it('retains loading and empty chart states', () => {
@@ -146,14 +141,24 @@ describe('HistoryComponent', () => {
     pending.next({ ...prices, data: [] });
     pending.complete();
     fixture.detectChanges();
-    expect(host.textContent).toContain('Sin datos suficientes para graficar.');
+    expect(host.textContent).toContain('Sin datos válidos suficientes para graficar.');
   });
 
   it('retains the historical query error state', () => {
     spyOn(console, 'error');
     history.getPrices.and.returnValue(throwError(() => new Error('offline')));
     const host = mount();
-    expect(component.historyError()).toContain('No se pudieron cargar los datos');
-    expect(host.textContent).toContain('No se pudieron cargar los datos');
+    expect(host.textContent).toContain('Datos parciales');
+    expect(host.textContent).toContain('—');
   });
+  it('shows unavailable KPIs for empty responses rather than zero', () => {
+    history.getPrices.and.returnValue(of({...prices, data: []} as any));
+    history.getPredictions.and.returnValue(of({...predictions, data: []} as any));
+    history.getFeatures.and.returnValue(of({...features, data: []} as any));
+    const host = mount();
+    expect(Array.from(host.querySelectorAll('.history-metric-value'), el => el.textContent?.trim())).toEqual(['—', '—', '—']);
+    expect(host.textContent).toContain('No hay períodos comparables');
+    expect(host.querySelector('svg candlestick')).toBeNull();
+  });
+
 });

@@ -11,19 +11,21 @@ export interface CompareRow {
   asset: string;
   timeframe: string;
   horizon: string;
-  price: number;
-  prediction: number;
-  expectedReturn: number;
+  status: 'valid' | 'partial' | 'empty' | 'error';
+  issues: string[];
+  price: number | null;
+  prediction: number | null;
+  expectedReturn: number | null;
   confidence: number | null;
-  confidenceLevel: ConfidenceLevel;
+  confidenceLevel: ConfidenceLevel | null;
   rsi: number | null;
   rsiContext: RsiContext;
   macd: number | null;
   macdContext: MacdContext;
   volatility: number | null;
-  volatilityLevel: VolatilityLevel;
-  signal: CompareSignal;
-  signalStrength: number;
+  volatilityLevel: VolatilityLevel | null;
+  signal: CompareSignal | null;
+  signalStrength: number | null;
   asof_ts_utc: string | null;
 }
 

@@ -35,3 +35,8 @@
   .history-filter-panel { padding: 1rem; }
 }
 @media (max-width: 575.98px) { .history-filters, .history-metrics { grid-template-columns: 1fr; } .history-metrics > div:last-child { grid-column: auto; } }
+
+/* Keep each chart inside the responsive grid; only its plot scrolls horizontally. */
+.history-charts { grid-template-columns: minmax(0, 1fr); }
+.history-charts > * { min-width: 0; }
+:host ::ng-deep app-line-chart .legend-swatch-a { color: var(--crypto-accent-tech-strong); border-top-color: var(--crypto-accent-tech-strong); }

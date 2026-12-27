@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { combineLatest, defer, EMPTY } from 'rxjs';
+import { combineLatest, defer, of } from 'rxjs';
 import { catchError, filter, finalize, map, shareReplay, startWith, switchMap, tap } from 'rxjs/operators';
 
 import { AssetsService } from '../../../core/services/assets.service';
@@ -15,17 +15,15 @@ import {
 import {
   LineChartComponent,
   LineChartPoint,
+  chartTimestamp,
 } from '../../../shared/components/line-chart/line-chart.component';
 import { HISTORY_LIMIT_OPTIONS } from '../../../shared/constants/market-options';
-
-type DisplayQuoteOption = 'USD' | 'CLP';
 
 type HistoryFormValue = {
   asset: string;
   timeframe: string;
   horizon: string;
   limit: number;
-  displayQuote: DisplayQuoteOption;
 };
 
 type PriceRow = {
@@ -35,8 +33,8 @@ type PriceRow = {
 
 type FeatureRow = {
   ts_utc: string;
-  rsi: number;
-  macd: number;
+  rsi: number | null;
+  macd: number | null;
 };
 
 type PredictionRow = {
@@ -70,9 +68,9 @@ type PredictionsResponse = {
 };
 
 type HistoryVm = {
-  prices: PricesResponse;
-  features: FeaturesResponse;
-  predictions: PredictionsResponse;
+  prices: PricesResponse | null;
+  features: FeaturesResponse | null;
+  predictions: PredictionsResponse | null;
 };
 
 @Component({
@@ -87,10 +85,10 @@ export class HistoryComponent {
   private readonly assetsService = inject(AssetsService);
   private readonly historyService = inject(HistoryService);
 
-  // Stub temporal para piloto. Luego reemplazar por contrato FX real.
-  readonly fxRateUsdClp = 950;
   readonly historyLimitOptions = HISTORY_LIMIT_OPTIONS;
   readonly historyLoading = signal(true);
+  readonly assetsError = signal<string | null>(null);
+  readonly assetsEmpty = signal(false);
   readonly historyError = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
@@ -98,17 +96,18 @@ export class HistoryComponent {
     timeframe: this.fb.nonNullable.control<string>(''),
     horizon: this.fb.nonNullable.control<string>(''),
     limit: this.fb.nonNullable.control<number>(25),
-    displayQuote: this.fb.nonNullable.control<DisplayQuoteOption>('USD'),
   });
 
   readonly assets$ = this.assetsService.list().pipe(
     tap((assets: AssetInfo[]) => {
-      if (!assets.length) return;
+      this.assetsEmpty.set(!assets.length);
+      if (!assets.length) { this.historyLoading.set(false); return; }
 
       const selected = this.resolveSelection(assets, this.form.getRawValue());
 
       this.patchSelection(selected);
     }),
+    catchError(() => { this.assetsError.set('No se pudo cargar la lista de activos.'); this.historyLoading.set(false); return of([] as AssetInfo[]); }),
     shareReplay(1)
   );
 
@@ -182,88 +181,50 @@ export class HistoryComponent {
       };
 
       return combineLatest({
-        prices: this.historyService.getPrices(pricesQuery),
-        features: this.historyService.getFeatures(featuresQuery),
-        predictions: this.historyService.getPredictions(predictionsQuery),
-      }).pipe(
-        catchError((error) => {
-          console.error('[HistoryComponent] vm error', error);
-          this.historyError.set('No se pudieron cargar los datos. Intenta actualizar nuevamente.');
-          return EMPTY;
-        }),
-        finalize(() => this.historyLoading.set(false))
-      );
+        prices: this.historyService.getPrices(pricesQuery).pipe(catchError(() => of(null))),
+        features: this.historyService.getFeatures(featuresQuery).pipe(catchError(() => of(null))),
+        predictions: this.historyService.getPredictions(predictionsQuery).pipe(catchError(() => of(null))),
+      }).pipe(finalize(() => this.historyLoading.set(false)));
     }),
     shareReplay(1)
   );
 
-  latestClose(vm: HistoryVm): number {
-    return this.convertMonetaryValue(vm?.prices?.data?.[0]?.close ?? 0);
+  private latestValue<T extends { ts_utc: string }>(rows: T[] | undefined, value: (row: T) => number | null): number | null {
+    const sorted = [...(rows ?? [])].filter(row => chartTimestamp(row.ts_utc) !== null)
+      .sort((a, b) => chartTimestamp(b.ts_utc)! - chartTimestamp(a.ts_utc)!);
+    const result = sorted.length ? value(sorted[0]) : null;
+    return typeof result === 'number' && Number.isFinite(result) ? result : null;
   }
-
-  latestPrediction(vm: HistoryVm): number {
-    return this.convertMonetaryValue(vm?.predictions?.data?.[0]?.y_hat ?? 0);
+  latestClose(vm: HistoryVm): number | null { return this.latestValue(vm.prices?.data, p => p.close); }
+  latestPrediction(vm: HistoryVm): number | null { return this.latestValue(vm.predictions?.data, p => p.y_hat); }
+  latestRsi(vm: HistoryVm): number | null { return this.latestValue(vm.features?.data, p => p.rsi); }
+  timeDomain(vm: HistoryVm): {start: number; end: number} | null {
+    const points: LineChartPoint[] = [
+      ...this.toPriceSeries(vm.prices?.data), ...this.toPredictionSeries(vm.predictions?.data),
+      ...this.toRsiSeries(vm.features?.data), ...this.toMacdSeries(vm.features?.data),
+    ];
+    const times = points.filter(point => typeof point.value === 'number' && Number.isFinite(point.value))
+      .map(point => chartTimestamp(point.xLabel)).filter((time): time is number => time !== null);
+    return times.length ? {start: Math.min(...times), end: Math.max(...times)} : null;
   }
-
-  latestRsi(vm: HistoryVm): number {
-    return vm?.features?.data?.[0]?.rsi ?? 0;
+  periodMessage(vm: HistoryVm): string {
+    const times = (rows: {ts_utc: string}[]) => rows.map(row => chartTimestamp(row.ts_utc)).filter((time): time is number => time !== null);
+    const prices = times(vm.prices?.data ?? []), predictions = times(vm.predictions?.data ?? []);
+    if (!prices.length || !predictions.length) return 'No hay períodos comparables con timestamps verificables.';
+    if (Math.max(...prices) < Math.min(...predictions) || Math.max(...predictions) < Math.min(...prices)) return 'Las series no comparten un período temporal.';
+    return 'Los períodos se solapan; las unidades aún no están verificadas.';
   }
-
-  monetaryCode(): DisplayQuoteOption {
-    return this.form.controls.displayQuote.value;
+  formatValue(value: number | null): string {
+    return value === null ? '—' : value.toLocaleString('es-CL', {maximumSignificantDigits: 12});
   }
-
-  monetaryContextLabel(): string {
-    return this.monetaryCode() === 'CLP'
-      ? `Conversión referencial USD→CLP`
-      : 'Valores en USD';
+  intervalMs(): number | null {
+    const match = /^(\d+)([mhd])$/.exec(this.form.controls.timeframe.value);
+    return match ? Number(match[1]) * ({m: 60000, h: 3600000, d: 86400000}[match[2] as 'm' | 'h' | 'd']) : null;
   }
-
-  formatMoney(value: number, currency: DisplayQuoteOption): string {
-    if (currency === 'CLP') {
-      return `${value.toLocaleString('es-CL', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-      })} ${currency}`;
-    }
-
-    return `${value.toLocaleString('es-CL', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })} ${currency}`;
-  }
-
-  toPriceSeries(rows: PriceRow[] = []): LineChartPoint[] {
-    return [...rows].reverse().map((row) => ({
-      xLabel: row.ts_utc,
-      value: this.convertMonetaryValue(row.close),
-    }));
-  }
-
-  toPredictionSeries(rows: PredictionRow[] = []): LineChartPoint[] {
-    return [...rows].reverse().map((row) => ({
-      xLabel: row.ts_utc,
-      value: this.convertMonetaryValue(row.y_hat),
-    }));
-  }
-
-  toRsiSeries(rows: FeatureRow[] = []): LineChartPoint[] {
-    return [...rows].reverse().map((row) => ({
-      xLabel: row.ts_utc,
-      value: row.rsi,
-    }));
-  }
-
-  toMacdSeries(rows: FeatureRow[] = []): LineChartPoint[] {
-    return [...rows].reverse().map((row) => ({
-      xLabel: row.ts_utc,
-      value: row.macd,
-    }));
-  }
-
-  private convertMonetaryValue(value: number): number {
-    return this.monetaryCode() === 'CLP' ? value * this.fxRateUsdClp : value;
-  }
+  toPriceSeries(rows: PriceRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, value: row.close})); }
+  toPredictionSeries(rows: PredictionRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, value: row.y_hat})); }
+  toRsiSeries(rows: FeatureRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, value: row.rsi})); }
+  toMacdSeries(rows: FeatureRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, value: row.macd})); }
 
   private normalizeFormValue(value: HistoryFormValue): HistoryFormValue {
     return {
@@ -271,7 +232,6 @@ export class HistoryComponent {
       timeframe: value.timeframe,
       horizon: value.horizon,
       limit: this.normalizeLimit(value.limit),
-      displayQuote: value.displayQuote ?? 'USD',
     };
   }
 

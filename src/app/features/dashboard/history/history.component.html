@@ -11,6 +11,8 @@
     </div>
   </header>
 
+  <div *ngIf="assetsError() as error" role="alert">{{ error }}</div>
+  <div *ngIf="assetsEmpty() && !assetsError()" role="status">No hay activos disponibles.</div>
   <section class="history-filter-panel crypto-card" aria-labelledby="history-filter-title">
     <div class="history-section-heading mb-3">
       <div>
@@ -54,14 +56,6 @@
     </div>
 
     <div class="history-field">
-      <label class="form-label" for="history-currency">Moneda</label>
-      <select id="history-currency" class="form-select history-select" [formControl]="form.controls.displayQuote">
-        <option value="USD">USD</option>
-        <option value="CLP">CLP</option>
-      </select>
-    </div>
-
-    <div class="history-field">
       <label class="form-label" for="history-limit">Observaciones en gráficos</label>
       <select id="history-limit" class="form-select history-select" [formControl]="form.controls.limit">
         <option *ngFor="let limit of historyLimitOptions" [ngValue]="limit">{{ limit }}</option>
@@ -70,16 +64,7 @@
     </div>
   </section>
 
-  <div class="history-monetary-context" aria-live="polite">
-    <i class="bi bi-info-circle" aria-hidden="true"></i>
-    <small>
-      Visualización activa: <strong class="text-white">{{ monetaryCode() }}</strong>
-      · {{ monetaryContextLabel() }}
-      <ng-container *ngIf="monetaryCode() === 'CLP'">
-        · 1 USD ≈ {{ fxRateUsdClp | number:'1.0-0' }} CLP
-      </ng-container>
-    </small>
-  </div>
+  <div class="history-monetary-context" role="status">Valores nativos · unidad de cotización no verificada. Conversión deshabilitada.</div>
 
   <div class="alert alert-info mb-3" *ngIf="historyLoading()">
     <span class="loading-inline">
@@ -100,10 +85,10 @@
             <div class="card-body">
               <div class="history-metric-label">Último cierre</div>
               <div class="history-metric-value">
-                {{ formatMoney(latestClose(vm), monetaryCode()) }}
+                {{ formatValue(latestClose(vm)) }}
               </div>
               <div class="text-muted mt-2">
-                {{ vm.prices.meta.asset }} / {{ vm.prices.meta.timeframe }}
+                {{ vm.prices?.meta?.asset }} / {{ vm.prices?.meta?.timeframe }}
               </div>
             </div>
           </div>
@@ -114,10 +99,10 @@
             <div class="card-body">
               <div class="history-metric-label">Última predicción</div>
               <div class="history-metric-value">
-                {{ formatMoney(latestPrediction(vm), monetaryCode()) }}
+                {{ formatValue(latestPrediction(vm)) }}
               </div>
               <div class="text-muted mt-2">
-                Horizonte {{ vm.predictions.meta.horizon }}
+                Horizonte {{ vm.predictions?.meta?.horizon }}
               </div>
             </div>
           </div>
@@ -128,7 +113,7 @@
             <div class="card-body">
               <div class="history-metric-label">Último RSI</div>
               <div class="history-metric-value">
-                {{ latestRsi(vm) | number:'1.2-2' }}
+                {{ formatValue(latestRsi(vm)) }}
               </div>
               <div class="text-muted mt-2">
                 Indicador técnico reciente
@@ -138,26 +123,14 @@
         </div>
       </section>
 
+      <p *ngIf="!vm.prices && !vm.features && !vm.predictions" role="alert">Error de consulta: no se pudo cargar ninguna serie.</p>
+      <p *ngIf="(!vm.prices || !vm.features || !vm.predictions) && (vm.prices || vm.features || vm.predictions)" role="alert">Datos parciales: una o más consultas fallaron. Los valores disponibles se conservan.</p>
       <div class="history-charts">
-        <div>
-          <app-line-chart
-            [title]="'Precio vs Predicción (' + monetaryCode() + ')'"
-            seriesAName="Close"
-            seriesBName="Prediction"
-            [seriesA]="toPriceSeries(vm.prices.data)"
-            [seriesB]="toPredictionSeries(vm.predictions.data)">
-          </app-line-chart>
-        </div>
-
-        <div>
-          <app-line-chart
-            title="Indicadores técnicos"
-            seriesAName="RSI"
-            seriesBName="MACD"
-            [seriesA]="toRsiSeries(vm.features.data)"
-            [seriesB]="toMacdSeries(vm.features.data)">
-          </app-line-chart>
-        </div>
+        <app-line-chart title="Cierre observado · unidad no verificada" seriesAName="Cierre observado" [seriesA]="toPriceSeries(vm.prices?.data)" [intervalMs]="intervalMs()" [timeDomain]="timeDomain(vm)"></app-line-chart>
+        <app-line-chart title="Predicción del modelo · unidad no verificada" seriesAName="Predicción (no observación)" [seriesA]="toPredictionSeries(vm.predictions?.data)" [intervalMs]="intervalMs()" [timeDomain]="timeDomain(vm)"></app-line-chart>
+        <p>{{ periodMessage(vm) }} Las series se muestran por separado: el contrato histórico no verifica que sus unidades coincidan. La fecha de predicción corresponde al registro, no necesariamente al instante objetivo.</p>
+        <app-line-chart title="RSI · índice" seriesAName="RSI" [seriesA]="toRsiSeries(vm.features?.data)" [intervalMs]="intervalMs()" [timeDomain]="timeDomain(vm)"></app-line-chart>
+        <app-line-chart title="MACD · unidad de precio no verificada" seriesAName="MACD" [seriesA]="toMacdSeries(vm.features?.data)" [intervalMs]="intervalMs()" [timeDomain]="timeDomain(vm)"></app-line-chart>
       </div>
 
     </ng-container>
