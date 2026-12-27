@@ -2,6 +2,18 @@
 
 Fecha: 2026-12-27 · Estado: READY_FOR_HUMAN_REVIEW · Sin publicación ni despliegue
 
+## Corrección final · idioma HTML (2026-12-27)
+
+Esta sección actualiza los hallazgos y la recomendación histórica siguientes. La rama `feature/evw-crypto-h09-l01-c03-qa` partió del commit C03 `47d3255`. `src/index.html` declara ahora `lang="es-CL"`; la búsqueda del código de aplicación no encontró asignaciones que cambien el idioma del documento. Se agregó `tests/html-language.test.cjs`, prueba independiente ejecutada con `node --test tests/html-language.test.cjs` (1/1 PASS). Esta prueba comprueba el archivo de entrada real; no depende del HTML que Karma genera para su propio runner.
+
+Chrome Headless verificó `document.documentElement.lang === "es-CL"` al cargar `/`, seleccionar `#analiza`, navegar por el CTA a `/login` y volver con el historial. La primera automatización no alcanzó a cargar la landing dentro de su plazo; la repetición tras la carga inicial pasó. La suite completa `npm test -- --watch=false --browsers=ChromeHeadless` pasó 76/76; `npm run build` pasó con los mismos avisos presupuestarios: bundle inicial 810,58 kB frente a 800 kB y estilos de home, trading-mode, compare y login por encima de sus umbrales de aviso. `git diff --check` pasó.
+
+Investigación del aviso de iconos: el `@font-face` de `src/styles.scss` y el paquete `bootstrap-icons` ya existen en `0fd7c9e`. La suite completa de esa base se ejecutó en una copia temporal y pasó 68/68 con el mismo `404: /base/media/bootstrap-icons.woff2`; la suite actual pasó 76/76 con ese aviso. El CSS servido hace referencia a `./media/bootstrap-icons.woff2`, pero la petición resuelta bajo `/base/media/` por el runner Karma obtiene 404. En el servidor de aplicación, `/media/bootstrap-icons.woff2` respondió HTTP 200 con tipo `font/woff2`; el build produjo `browser/media/bootstrap-icons-CVBWLLHT.woff2`, idéntico byte a byte al archivo del paquete. La evidencia identifica una petición fallida del entorno de pruebas, preexistente; no demuestra un fallo de la fuente en la aplicación. No se modificaron recursos ni dependencias. La primera comparación con la base usó una opción de puerto no admitida y no ejecutó pruebas; se repitió correctamente con el puerto predeterminado.
+
+**Pendientes y aceptación:** lector de pantalla, dispositivos físicos y control real de zoom del navegador siguen en **NOT_RUN**. La corrección elimina el idioma incorrecto detectado estáticamente, pero no valida pronunciación ni accesibilidad completa. Puede recomendarse el cierre técnico local condicionado a revisión humana de esos riesgos y a la aprobación explícita del plan de integración; no se integraron ramas principales ni se publicó nada.
+
+## Evidencia histórica anterior a la corrección
+
 ## Historia y base
 
 `develop`, `origin/develop` y `origin/master` se verificaron en `0fd7c9e61578f062028d9d4f837628b9f202f5a5`, tras `git fetch origin`. La rama QA `feature/evw-crypto-h09-l01-c03-qa` se creó desde la punta C02 `3dbf290a408f176f3418de6e4ecf4e10d0877999`. Su historia contiene `819c3a316a0e03eeb03d5e2d1d3197fdcd0815de` (ScrollSpy) y `3dbf290a408f176f3418de6e4ecf4e10d0877999` (sticky). C01 tiene el commit exclusivamente documental `2d4368d4172dfc0a7ef34897c8fd0ef55d1a9982`, en `feature/evw-crypto-h09-l01-c01-navigation-audit`, aprobado por el usuario; no forma parte aún de C02 ni de esta rama. C02 incluye su propio [informe](EVW-CRYPTO-H09-L01-C02.md) y propuesta visual histórica. El informe C01 se comprobó directamente en su commit; no se copió ni duplicó.
