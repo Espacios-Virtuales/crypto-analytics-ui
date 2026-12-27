@@ -10,11 +10,11 @@
       </span>
     </a>
     <nav class="landing__nav" aria-label="Navegación de la portada">
-      <a href="#analiza" (click)="navigateToSection('analiza')">Analiza</a>
-      <a href="#predice" (click)="navigateToSection('predice')">Predice</a>
-      <a href="#compara" (click)="navigateToSection('compara')">Compara</a>
-      <a href="#sigue" (click)="navigateToSection('sigue')">Sigue</a>
-      <a href="#flujo" (click)="navigateToSection('flujo')">Flujo</a>
+      <a href="#analiza" [attr.aria-current]="activeSection() === 'analiza' ? 'location' : null" (click)="navigateToSection('analiza')">Analiza</a>
+      <a href="#predice" [attr.aria-current]="activeSection() === 'predice' ? 'location' : null" (click)="navigateToSection('predice')">Predice</a>
+      <a href="#compara" [attr.aria-current]="activeSection() === 'compara' ? 'location' : null" (click)="navigateToSection('compara')">Compara</a>
+      <a href="#sigue" [attr.aria-current]="activeSection() === 'sigue' ? 'location' : null" (click)="navigateToSection('sigue')">Sigue</a>
+      <a href="#flujo" [attr.aria-current]="activeSection() === 'flujo' ? 'location' : null" (click)="navigateToSection('flujo')">Flujo</a>
     </nav>
     <div class="landing__header-actions">
       <a class="landing__login landing__login--quiet" routerLink="/login">Ingresar</a>
@@ -38,11 +38,11 @@
       aria-label="Navegación móvil de la portada"
       [hidden]="!mobileMenuOpen()"
     >
-      <a href="#analiza" (click)="navigateToSection('analiza')"><b>01</b> Analiza</a>
-      <a href="#predice" (click)="navigateToSection('predice')"><b>02</b> Predice</a>
-      <a href="#compara" (click)="navigateToSection('compara')"><b>03</b> Compara</a>
-      <a href="#sigue" (click)="navigateToSection('sigue')"><b>04</b> Sigue</a>
-      <a href="#flujo" (click)="navigateToSection('flujo')"><b>05</b> Flujo</a>
+      <a href="#analiza" [attr.aria-current]="activeSection() === 'analiza' ? 'location' : null" (click)="navigateToSection('analiza')"><b>01</b> Analiza</a>
+      <a href="#predice" [attr.aria-current]="activeSection() === 'predice' ? 'location' : null" (click)="navigateToSection('predice')"><b>02</b> Predice</a>
+      <a href="#compara" [attr.aria-current]="activeSection() === 'compara' ? 'location' : null" (click)="navigateToSection('compara')"><b>03</b> Compara</a>
+      <a href="#sigue" [attr.aria-current]="activeSection() === 'sigue' ? 'location' : null" (click)="navigateToSection('sigue')"><b>04</b> Sigue</a>
+      <a href="#flujo" [attr.aria-current]="activeSection() === 'flujo' ? 'location' : null" (click)="navigateToSection('flujo')"><b>05</b> Flujo</a>
     </nav>
   </header>
 
