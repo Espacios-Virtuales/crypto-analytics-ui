@@ -12,6 +12,16 @@ class ObserverStub {
   notify(): void { this.callback([], this as unknown as IntersectionObserver); }
 }
 
+class HeaderResizeObserverStub {
+  static instances: HeaderResizeObserverStub[] = [];
+  readonly observe = jasmine.createSpy('observe');
+  readonly disconnect = jasmine.createSpy('disconnect');
+  constructor(private readonly callback: ResizeObserverCallback) {
+    HeaderResizeObserverStub.instances.push(this);
+  }
+  notify(): void { this.callback([], this as unknown as ResizeObserver); }
+}
+
 describe('landing ScrollNav', () => {
   let fixture: ComponentFixture<PublicLandingComponent>;
   let raf: jasmine.Spy;
@@ -19,6 +29,7 @@ describe('landing ScrollNav', () => {
   let sequence: number;
   let position: number;
   const originalObserver = Object.getOwnPropertyDescriptor(window, 'IntersectionObserver');
+  const originalResizeObserver = Object.getOwnPropertyDescriptor(window, 'ResizeObserver');
   let rects: Map<HTMLElement, { top: number; bottom: number }>;
 
   function flushFrame(): void {
@@ -39,7 +50,8 @@ describe('landing ScrollNav', () => {
     rects = new Map(sections.map((section, index) => [section, { top: index * 400, bottom: (index + 1) * 400 }]));
     sections.forEach(section => spyOn(section, 'getBoundingClientRect').and.callFake(() => {
       const item = rects.get(section)!;
-      const line = Math.min(120, Math.round(window.innerHeight * 0.2));
+      const header = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.landing__header')!;
+      const line = Math.max(0, Math.min(window.innerHeight - 1, header.getBoundingClientRect().height + 24));
       return { top: item.top - position + line, bottom: item.bottom - position + line } as DOMRect;
     }));
     flushFrame();
@@ -47,7 +59,9 @@ describe('landing ScrollNav', () => {
 
   beforeEach(async () => {
     ObserverStub.instances = [];
+    HeaderResizeObserverStub.instances = [];
     Object.defineProperty(window, 'IntersectionObserver', { configurable: true, writable: true, value: ObserverStub });
+    Object.defineProperty(window, 'ResizeObserver', { configurable: true, writable: true, value: HeaderResizeObserverStub });
     callbacks = new Map(); sequence = 0; position = 0;
     raf = spyOn(window, 'requestAnimationFrame').and.callFake(cb => { callbacks.set(++sequence, cb); return sequence; });
     spyOn(window, 'cancelAnimationFrame').and.callFake(id => { callbacks.delete(id); });
@@ -59,6 +73,8 @@ describe('landing ScrollNav', () => {
     fixture.destroy();
     if (originalObserver) Object.defineProperty(window, 'IntersectionObserver', originalObserver);
     else delete (window as { IntersectionObserver?: unknown }).IntersectionObserver;
+    if (originalResizeObserver) Object.defineProperty(window, 'ResizeObserver', originalResizeObserver);
+    else delete (window as { ResizeObserver?: unknown }).ResizeObserver;
   });
 
   it('tracks down and up, marks both navigations and clears on unlinked sections without moving focus or hash', () => {
@@ -107,6 +123,36 @@ describe('landing ScrollNav', () => {
     window.dispatchEvent(new Event('resize')); flushFrame();
     expect(observer.disconnect).toHaveBeenCalled();
     expect(location.href).toBe(originalUrl);
+  });
+
+  it('measures the sticky header on resize and moves the observer line and anchor offset together', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const header = host.querySelector<HTMLElement>('.landing__header')!;
+    spyOn(header, 'getBoundingClientRect').and.returnValue({ height: 146 } as DOMRect);
+    const old = ObserverStub.instances.at(-1)!;
+    window.dispatchEvent(new Event('resize'));
+    flushFrame();
+    expect(old.disconnect).toHaveBeenCalled();
+    expect(host.querySelector<HTMLElement>('.landing')!.style.getPropertyValue('--landing-header-height')).toBe('146px');
+    expect(ObserverStub.instances.at(-1)!.options?.rootMargin).toContain('-170px');
+    place(host.querySelector('#analiza')!);
+    expect(fixture.componentInstance.activeSection()).toBe('analiza');
+  });
+
+  it('updates after header-only layout changes and disconnects its resize observer', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const header = host.querySelector<HTMLElement>('.landing__header')!;
+    spyOn(header, 'getBoundingClientRect').and.returnValue({ height: 160 } as DOMRect);
+    const resizeObserver = HeaderResizeObserverStub.instances.at(-1)!;
+    const observer = ObserverStub.instances.at(-1)!;
+    resizeObserver.notify();
+    flushFrame();
+    expect(resizeObserver.observe).toHaveBeenCalledWith(header);
+    expect(observer.disconnect).toHaveBeenCalled();
+    expect(host.querySelector<HTMLElement>('.landing')!.style.getPropertyValue('--landing-header-height')).toBe('160px');
+    expect(ObserverStub.instances.at(-1)!.options?.rootMargin).toContain('-184px');
+    fixture.destroy();
+    expect(resizeObserver.disconnect).toHaveBeenCalled();
   });
 
   it('retains native anchor and mobile focus behavior and does not request motion', fakeAsync(() => {

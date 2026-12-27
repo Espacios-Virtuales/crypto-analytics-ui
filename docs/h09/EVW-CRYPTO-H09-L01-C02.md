@@ -2,6 +2,18 @@
 
 Estado: READY_FOR_HUMAN_REVIEW · Modo: IMPLEMENTATION_LOCAL
 
+## Corrección posterior · navegación sticky (27-12-2026)
+
+El usuario aprobó sustituir la propuesta previa por el encabezado existente persistente. Esta sección prevalece sobre las afirmaciones históricas posteriores que describen el header en flujo normal o la navegación persistente como no implementada. La corrección parte de `819c3a316a0e03eeb03d5e2d1d3197fdcd0815de` en `feature/evw-crypto-h09-l01-c02-scrollnav`.
+
+- El header usa `position: sticky; top: 0`, fondo opaco de ancho completo, borde, sombra y `z-index`. El contenedor `.landing` usa `overflow: clip` en lugar de `hidden`, evitando crear el contenedor de scroll que impediría el sticky. Se mantienen los cinco destinos y sus estados `aria-current`.
+- La altura real del header alimenta `--landing-header-height`: `scroll-margin-top` añade 16 px y la línea ScrollSpy se sitúa 24 px bajo el borde inferior del header, limitada al viewport. Un `ResizeObserver` detecta cambios de tamaño del header y el evento `resize` cubre cambios de ventana y la ausencia de ese observador; se liberan observadores y listeners al destruir. El menú móvil limita su altura y permite desplazarse si el viewport es bajo.
+- Chrome Headless 137, viewport emulado de 900 px de alto: sticky en `top: 0`, fondo opaco y ausencia de desbordamiento horizontal en 320, 390, 768, 992 y 1440 px. En cada ancho se activaron los cinco enlaces y se verificaron hash, foco, sección activa y posición del destino bajo el header; también se comprobó `null` en Comunicaciones. En móvil se verificó Escape y retorno del foco. Se inspeccionaron visualmente capturas de los cinco anchos. Al redimensionar de 320 a 992 px, el header cambió de 113 a 108 px y el margen de ancla de 129 a 124 px.
+- Las pruebas de landing y `cryptoReveal`, incluida la cobertura de cambios de altura por resize y `ResizeObserver`, pasan; el build de producción pasa con las advertencias de presupuesto preexistentes. No se usó lector de pantalla ni dispositivo físico; quedan para revisión humana. Se mantuvo la preferencia de movimiento reducido y no se añadió una animación.
+- Sin push, merge ni despliegue. El servidor y las capturas temporales de la verificación se retiran al cerrar la cápsula; se preservan los archivos H06 ajenos.
+
+## Implementación y validación originales de C02
+
 ## Base y alcance
 
 `develop` y `origin/develop` se verificaron en `0fd7c9e61578f062028d9d4f837628b9f202f5a5`. Rama: `feature/evw-crypto-h09-l01-c02-scrollnav`. C01 está documentada en el commit local `2d4368d`, en su rama de auditoría; el usuario aprobó C01 y autorizó continuar desde `develop` aunque el informe aún no se encuentre en esa base. No se integraron ramas principales. Los archivos H06 sin seguimiento permanecen ajenos al commit.

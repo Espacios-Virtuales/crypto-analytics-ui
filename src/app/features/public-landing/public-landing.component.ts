@@ -13,6 +13,7 @@ import { CryptoRevealDirective } from '../../shared/directives/crypto-reveal.dir
 export class PublicLandingComponent implements AfterViewInit, OnDestroy {
   @ViewChild('mobileMenuToggle') private mobileMenuToggle?: ElementRef<HTMLButtonElement>;
   @ViewChild('mobileNav') private mobileNav?: ElementRef<HTMLElement>;
+  @ViewChild('landingHeader') private landingHeader?: ElementRef<HTMLElement>;
 
   readonly mobileMenuOpen = signal(false);
   readonly activeSection = signal<string | null>(null);
@@ -20,6 +21,8 @@ export class PublicLandingComponent implements AfterViewInit, OnDestroy {
   private readonly destinations = new Set(['analiza', 'predice', 'compara', 'sigue', 'flujo']);
   private sections: HTMLElement[] = [];
   private observer?: IntersectionObserver;
+  private headerObserver?: ResizeObserver;
+  private headerHeight = 0;
   private frame?: number;
   private focusTimer?: ReturnType<typeof setTimeout>;
   private destroyed = false;
@@ -31,6 +34,7 @@ export class PublicLandingComponent implements AfterViewInit, OnDestroy {
     });
   };
   private readonly handleResize = (): void => {
+    this.measureHeader();
     this.createObserver();
     this.scheduleUpdate();
   };
@@ -45,7 +49,16 @@ export class PublicLandingComponent implements AfterViewInit, OnDestroy {
     if (!isPlatformBrowser(this.platformId)) return;
     this.sections = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.landing > section'));
     this.zone.runOutsideAngular(() => {
+      this.measureHeader();
       this.createObserver();
+      if (typeof window.ResizeObserver === 'function' && this.landingHeader) {
+        this.headerObserver = new ResizeObserver(() => {
+          if (this.destroyed || !this.measureHeader()) return;
+          this.createObserver();
+          this.scheduleUpdate();
+        });
+        this.headerObserver.observe(this.landingHeader.nativeElement);
+      }
       window.addEventListener('scroll', this.scheduleUpdate, { passive: true });
       window.addEventListener('resize', this.handleResize);
       window.addEventListener('hashchange', this.scheduleUpdate);
@@ -57,6 +70,7 @@ export class PublicLandingComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     this.observer?.disconnect();
+    this.headerObserver?.disconnect();
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     if (this.focusTimer !== undefined) clearTimeout(this.focusTimer);
     if (!isPlatformBrowser(this.platformId)) return;
@@ -67,7 +81,15 @@ export class PublicLandingComponent implements AfterViewInit, OnDestroy {
   }
 
   private activationLine(): number {
-    return Math.min(120, Math.round(window.innerHeight * 0.2));
+    return Math.max(0, Math.min(window.innerHeight - 1, this.headerHeight + 24));
+  }
+
+  private measureHeader(): boolean {
+    const height = this.landingHeader?.nativeElement.getBoundingClientRect().height ?? 0;
+    if (height === this.headerHeight) return false;
+    this.headerHeight = height;
+    this.host.nativeElement.querySelector<HTMLElement>('.landing')?.style.setProperty('--landing-header-height', `${height}px`);
+    return true;
   }
 
   private createObserver(): void {
