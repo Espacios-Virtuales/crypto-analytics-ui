@@ -4,7 +4,7 @@ import { catchError, map } from 'rxjs/operators';
 
 import { LatestService } from './latest.service';
 import { CompareRow, CompareVm } from '../models/compare.model';
-import { buildSignalReading } from '../../shared/utils/signal-reading.utils';
+import { confidenceLevel } from '../../shared/utils/signal-reading.utils';
 import { buildTechnicalReading } from '../../shared/utils/technical-reading.utils';
 
 @Injectable({ providedIn: 'root' })
@@ -48,87 +48,41 @@ export class CompareService {
     timeframe: string,
     horizon: string
   ): Observable<CompareRow> {
-    return combineLatest({
-      price: this.latestService.getPrice({
-        asset,
-        timeframe,
-      }),
-      prediction: this.latestService.getPrediction({
-        asset,
-        timeframe,
-        horizon,
-      }),
-      feature: this.latestService.getFeature({
-        asset,
-        timeframe,
-      }),
-    }).pipe(
-      map(({ price, prediction, feature }) => {
-        const currentPrice = price?.data?.close ?? 0;
-        const predictedPrice = prediction?.data?.y_hat ?? 0;
-        const confidence = prediction?.data?.confidence ?? null;
-        const rsi = feature?.data?.rsi ?? null;
-        const macd = feature?.data?.macd ?? null;
-        const volatility = feature?.data?.volatility ?? null;
-        const reading = buildSignalReading(currentPrice, predictedPrice, confidence);
-        const technical = buildTechnicalReading(rsi, macd, volatility);
-
-        return {
-          asset,
-          timeframe,
-          horizon,
-          price: currentPrice,
-          prediction: predictedPrice,
-          expectedReturn: reading.expectedReturn,
-          confidence,
-          confidenceLevel: reading.confidenceLevel,
-          rsi,
-          rsiContext: technical.rsiContext,
-          macd,
-          macdContext: technical.macdContext,
-          volatility,
-          volatilityLevel: technical.volatilityLevel,
-          signal: reading.signal,
-          signalStrength: reading.absoluteStrength,
-          asof_ts_utc:
-            price?.meta?.asof_ts_utc ??
-            prediction?.meta?.asof_ts_utc ??
-            feature?.meta?.asof_ts_utc ??
-            null,
-        };
-      }),
-      catchError((error) => {
-        console.error(`[CompareService] row error for ${asset}`, error);
-
-        return of(this.buildFallbackRow(asset, timeframe, horizon));
-      })
+    const safe = <T>(request: Observable<T>) => request.pipe(
+      map(data => ({ data, state: 'valid' as const })),
+      catchError((error) => of({ data: null, state: error?.status === 404 ? 'empty' as const : 'error' as const }))
     );
-  }
-
-  private buildFallbackRow(
-    asset: string,
-    timeframe: string,
-    horizon: string
-  ): CompareRow {
-    return {
-      asset,
-      timeframe,
-      horizon,
-      price: 0,
-      prediction: 0,
-      expectedReturn: 0,
-      confidence: null,
-      confidenceLevel: 'Baja',
-      rsi: null,
-      rsiContext: 'Sin lectura',
-      macd: null,
-      macdContext: 'Sin lectura',
-      volatility: null,
-      volatilityLevel: 'Baja',
-      signal: 'HOLD',
-      signalStrength: 0,
-      asof_ts_utc: null,
-    };
+    const finite = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) ? value : null;
+    return combineLatest({
+      price: safe(this.latestService.getPrice({asset, timeframe})),
+      prediction: safe(this.latestService.getPrediction({asset, timeframe, horizon})),
+      feature: safe(this.latestService.getFeature({asset, timeframe})),
+    }).pipe(map(({price, prediction, feature}) => {
+      const currentPrice = finite(price.data?.data?.close);
+      const predictedPrice = finite(prediction.data?.data?.y_hat);
+      const confidence = finite(prediction.data?.data?.confidence);
+      const rsi = finite(feature.data?.data?.rsi), macd = finite(feature.data?.data?.macd), volatility = finite(feature.data?.data?.volatility);
+      // A global quote is not evidence of the instrument's quote. Keep derived signals unavailable.
+      const technical = buildTechnicalReading(rsi, macd, volatility);
+      const states = [price.state, prediction.state, feature.state];
+      const available = [currentPrice, predictedPrice, rsi, macd, volatility].some(value => value !== null);
+      const status = available ? 'partial' : states.includes('error') ? 'error' : 'empty';
+      const issues = [
+        price.state === 'error' ? 'Error de precio' : price.state === 'empty' || currentPrice === null ? 'Sin precio' : null,
+        prediction.state === 'error' ? 'Error de predicción' : prediction.state === 'empty' || predictedPrice === null ? 'Sin predicción' : null,
+        feature.state === 'error' ? 'Error de indicadores' : feature.state === 'empty' || rsi === null || macd === null || volatility === null ? 'Indicadores incompletos' : null,
+        currentPrice !== null && predictedPrice !== null ? 'Unidades no verificadas o incompatibles' : null,
+      ].filter((item): item is string => item !== null);
+      return {
+        asset, timeframe, horizon, status, issues, price: currentPrice, prediction: predictedPrice,
+        expectedReturn: null, confidence,
+        confidenceLevel: confidence === null ? null : confidenceLevel(confidence),
+        rsi, rsiContext: technical.rsiContext, macd, macdContext: technical.macdContext,
+        volatility, volatilityLevel: volatility === null ? null : technical.volatilityLevel,
+        signal: null, signalStrength: null,
+        asof_ts_utc: price.data?.meta?.asof_ts_utc ?? prediction.data?.meta?.asof_ts_utc ?? feature.data?.meta?.asof_ts_utc ?? null,
+      } satisfies CompareRow;
+    }));
   }
 
   private sortRows(rows: CompareRow[]): CompareRow[] {
@@ -140,7 +94,7 @@ export class CompareService {
         return confidenceB - confidenceA;
       }
 
-      return b.signalStrength - a.signalStrength;
+      return (b.signalStrength ?? -1) - (a.signalStrength ?? -1);
     });
   }
 

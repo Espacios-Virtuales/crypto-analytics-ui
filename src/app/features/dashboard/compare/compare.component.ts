@@ -10,6 +10,7 @@ import { HistoryService } from '../../../core/services/history.service';
 import { AssetInfo } from '../../../core/models/assets.model';
 import { CompareRow, CompareSignal } from '../../../core/models/compare.model';
 import { CryptoTimestampPipe } from '../../../shared/pipes/crypto-timestamp.pipe';
+import { chartTimestamp } from '../../../shared/components/line-chart/line-chart.component';
 import { expectedReturnClass } from '../../../shared/utils/signal-reading.utils';
 
 type CompareFormValue = {
@@ -21,7 +22,7 @@ type CompareFormValue = {
 type CorrelationItem = {
   asset: string;
   against: string;
-  value: number;
+  value: number | null;
   label: string;
 };
 
@@ -183,8 +184,10 @@ export class CompareComponent {
     return this.form.controls.assets.value.includes(asset);
   }
 
-  badgeClass(signal: CompareSignal): string {
+  badgeClass(signal: CompareSignal | null): string {
     switch (signal) {
+      case null:
+        return '';
       case 'BUY':
         return 'compare-badge-buy';
       case 'SELL':
@@ -194,10 +197,10 @@ export class CompareComponent {
     }
   }
 
-  formatPrice(value: number): string {
+  formatPrice(value: number | null): string {
+    if (value === null) return '—';
     return value.toLocaleString('es-CL', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      maximumSignificantDigits: 12,
     });
   }
 
@@ -211,7 +214,8 @@ export class CompareComponent {
     });
   }
 
-  formatSignedPercent(value: number): string {
+  formatSignedPercent(value: number | null): string {
+    if (value === null) return '—';
     const formatted = Math.abs(value).toLocaleString('es-CL', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
@@ -224,13 +228,13 @@ export class CompareComponent {
   }
 
   expectedReturnClass(row: CompareRow): string {
-    if (row.expectedReturn > 0) return expectedReturnClass('positive');
-    if (row.expectedReturn < 0) return expectedReturnClass('negative');
+    if (row.expectedReturn !== null && row.expectedReturn > 0) return expectedReturnClass('positive');
+    if (row.expectedReturn !== null && row.expectedReturn < 0) return expectedReturnClass('negative');
     return expectedReturnClass('neutral');
   }
 
   combinedReading(row: CompareRow): string {
-    return `${row.asset} · ${row.signal} · ${row.confidenceLevel} · ${this.formatSignedPercent(row.expectedReturn)}`;
+    return `${row.asset} · ${row.signal ?? 'Sin señal'} · ${row.confidenceLevel ?? 'Sin confianza'} · ${this.formatSignedPercent(row.expectedReturn)}`;
   }
 
   formatNumber(value: number | null, min = 2, max = 2): string {
@@ -242,7 +246,8 @@ export class CompareComponent {
     });
   }
 
-  formatCorrelation(value: number): string {
+  formatCorrelation(value: number | null): string {
+    if (value === null) return '—';
     return value.toLocaleString('es-CL', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
@@ -255,12 +260,14 @@ export class CompareComponent {
 
   strongestRow(rows: CompareRow[]): CompareRow | null {
     return rows.reduce<CompareRow | null>((best, row) => {
-      if (!best) return row;
+      if (row.signalStrength === null) return best;
+      if (!best || best.signalStrength === null) return row;
       return row.signalStrength > best.signalStrength ? row : best;
     }, null);
   }
 
-  formatStrength(value: number): string {
+  formatStrength(value: number | null): string {
+    if (value === null) return '—';
     return value.toLocaleString('es-CL', {
       minimumFractionDigits: 1,
       maximumFractionDigits: 2,
@@ -268,7 +275,8 @@ export class CompareComponent {
     });
   }
 
-  correlationBadgeClass(value: number): string {
+  correlationBadgeClass(value: number | null): string {
+    if (value === null) return 'compare-badge-hold';
     if (value > 0.7) return 'compare-badge-buy';
     if (value > 0.3) return 'compare-badge-hold';
     if (value > -0.3) return 'compare-badge-hold';
@@ -295,7 +303,7 @@ export class CompareComponent {
         }).pipe(
           map((response) => ({
             asset,
-            values: [...(response?.data ?? [])].reverse().map((row) => row.close),
+            values: (response?.data ?? []).map((row) => ({ time: chartTimestamp(row.ts_utc), value: row.close })),
           })),
           catchError((error) => {
             console.error(`[CompareComponent] correlation history error for ${asset}`, error);
@@ -326,34 +334,24 @@ export class CompareComponent {
     );
   }
 
-  private correlation(a: number[], b: number[]): number {
-    const len = Math.min(a.length, b.length);
-
-    if (len < 2) return 0;
-
-    const seriesA = a.slice(-len);
-    const seriesB = b.slice(-len);
-
-    const avgA = seriesA.reduce((sum, value) => sum + value, 0) / len;
-    const avgB = seriesB.reduce((sum, value) => sum + value, 0) / len;
-
-    let numerator = 0;
-    let denA = 0;
-    let denB = 0;
-
-    for (let index = 0; index < len; index++) {
-      const diffA = seriesA[index] - avgA;
-      const diffB = seriesB[index] - avgB;
-
-      numerator += diffA * diffB;
-      denA += diffA * diffA;
-      denB += diffB * diffB;
-    }
-
-    return numerator / Math.sqrt(denA * denB || 1);
+  private correlation(a: {time: number | null; value: number}[], b: {time: number | null; value: number}[]): number | null {
+    const unique = (rows: typeof a) => {
+      const counts = new Map<number, number>();
+      rows.forEach(p => { if (p.time !== null) counts.set(p.time, (counts.get(p.time) ?? 0) + 1); });
+      return new Map(rows.filter(p => p.time !== null && counts.get(p.time) === 1 && Number.isFinite(p.value)).map(p => [p.time!, p.value]));
+    };
+    const first = unique(a), second = unique(b);
+    const pairs = [...first].filter(([time]) => second.has(time)).map(([time, value]) => [value, second.get(time)!]);
+    if (pairs.length < 2) return null;
+    const avgA = pairs.reduce((sum, p) => sum + p[0], 0) / pairs.length;
+    const avgB = pairs.reduce((sum, p) => sum + p[1], 0) / pairs.length;
+    let numerator = 0, denA = 0, denB = 0;
+    pairs.forEach(([x, y]) => { const da = x - avgA, db = y - avgB; numerator += da * db; denA += da * da; denB += db * db; });
+    return denA && denB ? numerator / Math.sqrt(denA * denB) : null;
   }
 
-  private correlationLabel(value: number): string {
+  private correlationLabel(value: number | null): string {
+    if (value === null) return 'Datos insuficientes';
     if (value > 0.7) return 'Alta correlación';
     if (value > 0.3) return 'Media correlación';
     if (value > -0.3) return 'Neutral';

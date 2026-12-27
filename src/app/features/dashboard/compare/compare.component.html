@@ -105,7 +105,7 @@
         <table class="table table-sm table-hover align-middle mb-0 compare-table">
           <thead>
             <tr>
-              <th>Asset</th>
+              <th>Asset / estado</th>
               <th>Lectura</th>
               <th>Price</th>
               <th>Prediction</th>
@@ -119,12 +119,12 @@
           </thead>
           <tbody>
             <tr *ngFor="let row of vm.rows">
-              <td class="fw-semibold">{{ row.asset }}</td>
+              <td class="fw-semibold">{{ row.asset }}<br><small>{{ row.status === 'valid' ? 'Datos disponibles' : row.status === 'partial' ? 'Datos parciales' : row.status === 'empty' ? 'Sin datos' : 'Error de consulta' }}</small><br><small *ngIf="row.issues.length">{{ row.issues.join(' · ') }}</small></td>
               <td>
                 <div class="executive-reading fw-bold">{{ combinedReading(row) }}</div>
               </td>
-              <td>{{ formatPrice(row.price) }}</td>
-              <td>{{ formatPrice(row.prediction) }}</td>
+              <td>{{ formatPrice(row.price) }} <small *ngIf="row.price !== null">unidad no verificada</small></td>
+              <td>{{ formatPrice(row.prediction) }} <small *ngIf="row.prediction !== null">unidad no verificada</small></td>
               <td>
                 <span class="fw-bold" [ngClass]="expectedReturnClass(row)">
                   {{ formatSignedPercent(row.expectedReturn) }}
@@ -132,18 +132,18 @@
               </td>
               <td>
                 <span class="badge rounded-pill compare-badge" [ngClass]="badgeClass(row.signal)">
-                  {{ row.signal }}
+                  {{ row.signal ?? 'Sin señal' }}
                 </span>
               </td>
               <td>
-                <div>{{ row.confidenceLevel }}</div>
+                <div>{{ row.confidenceLevel ?? 'Sin datos' }}</div>
                 <small class="text-muted">{{ formatPercent(row.confidence) }}</small>
               </td>
               <td>
                 <div class="technical-context">
                   <span>RSI: {{ row.rsiContext }}</span>
                   <span>MACD: {{ row.macdContext }}</span>
-                  <span>Vol: {{ row.volatilityLevel }}</span>
+                  <span>Vol: {{ row.volatilityLevel ?? 'Sin datos' }}</span>
                 </div>
               </td>
               <td>{{ row.horizon }}</td>
@@ -189,7 +189,7 @@
       </div>
     </section>
 
-    <section class="compare-card crypto-card trading-placeholder" *ngIf="vm.rows.length" aria-labelledby="trading-visual-title">
+    <section class="compare-card crypto-card trading-placeholder" *ngIf="strongestRow(vm.rows)" aria-labelledby="trading-visual-title">
       <div class="compare-card-header">
         <strong id="trading-visual-title">Trading Mode visual</strong>
         <small class="trading-safety"><i class="bi bi-info-circle" aria-hidden="true"></i> Sin ejecución automática</small>
