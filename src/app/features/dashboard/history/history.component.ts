@@ -190,10 +190,13 @@ export class HistoryComponent {
   );
 
   private latestValue<T extends { ts_utc: string }>(rows: T[] | undefined, value: (row: T) => number | null): number | null {
-    const sorted = [...(rows ?? [])].filter(row => chartTimestamp(row.ts_utc) !== null)
-      .sort((a, b) => chartTimestamp(b.ts_utc)! - chartTimestamp(a.ts_utc)!);
-    const result = sorted.length ? value(sorted[0]) : null;
-    return typeof result === 'number' && Number.isFinite(result) ? result : null;
+    const candidates = (rows ?? []).map(row => ({ time: chartTimestamp(row.ts_utc), value: value(row) }));
+    const counts = new Map<number, number>();
+    candidates.forEach(row => { if (row.time !== null) counts.set(row.time, (counts.get(row.time) ?? 0) + 1); });
+    const valid = candidates.filter(row => row.time !== null && counts.get(row.time) === 1 &&
+      typeof row.value === 'number' && Number.isFinite(row.value));
+    valid.sort((a, b) => b.time! - a.time!);
+    return valid[0]?.value ?? null;
   }
   latestClose(vm: HistoryVm): number | null { return this.latestValue(vm.prices?.data, p => p.close); }
   latestPrediction(vm: HistoryVm): number | null { return this.latestValue(vm.predictions?.data, p => p.y_hat); }

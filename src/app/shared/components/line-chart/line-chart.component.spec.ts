@@ -36,4 +36,14 @@ describe('LineChart temporal fidelity', () => {
     expect(first.minValue).toBeGreaterThan(second.maxValue);
   });
 
+  it('preserves instants across offsets and never connects across missing observations', () => {
+    const chart = new LineChartComponent(); chart.intervalMs = 60000;
+    chart.seriesA = [point('2026-01-01T09:00:00+09:00', 1), point('2025-12-31T21:02:00-03:00', 2)];
+    chart.ngOnChanges();
+    expect(chart.pointsA.map(p => p.time)).toEqual([Date.UTC(2026, 0, 1, 0, 0), Date.UTC(2026, 0, 1, 0, 2)]);
+    expect(chart.segmentsA.map(segment => segment.length)).toEqual([1, 1]);
+    expect(chart.hasGap).toBeTrue();
+    expect(chartTimestamp('2026-01-01T00:00:00')).toBeNull();
+  });
+
 });

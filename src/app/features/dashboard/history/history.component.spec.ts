@@ -161,4 +161,17 @@ describe('HistoryComponent', () => {
     expect(host.querySelector('svg candlestick')).toBeNull();
   });
 
+  it('uses the latest chartable observation for the KPI when newer points are invalid or duplicated', () => {
+    history.getPrices.and.returnValue(of({...prices, data: [
+      {ts_utc: '2026-01-01T00:00:00Z', close: 100},
+      {ts_utc: '2026-01-02T00:00:00Z', close: 200},
+      {ts_utc: '2026-01-02T01:00:00+01:00', close: 201},
+      {ts_utc: '2026-01-03T00:00:00Z', close: null},
+    ]} as any));
+    const host = mount();
+    const chart = fixture.debugElement.queryAll(By.directive(LineChartComponent))[0].componentInstance as LineChartComponent;
+    expect(chart.pointsA.map(p => p.value)).toEqual([100]);
+    expect(host.querySelector('.history-metric-value')?.textContent?.trim()).toBe('100');
+  });
+
 });

@@ -35,4 +35,17 @@ describe('CompareService partial data', () => {
     });
   });
 
+  it('does not treat matching global currency labels as verified instrument metadata', () => {
+    for (const quote of ['USD', 'USDT', 'CAD', 'JPY', 'UNKNOWN']) {
+      latest.getPrice.and.returnValue(of({ ...price, data: { ...price.data, quote_currency: quote } } as any));
+      latest.getPrediction.and.returnValue(of({ ...prediction, data: { ...prediction.data, quote_currency: quote } } as any));
+      latest.getFeature.and.returnValue(of(feature as any));
+      service.getCompare(['ASSET'], '1m', '5m').subscribe(vm => {
+        expect(vm.rows[0].signal).withContext(quote).toBeNull();
+        expect(vm.rows[0].expectedReturn).withContext(quote).toBeNull();
+        expect(vm.rows[0].issues).toContain('Unidades no verificadas o incompatibles');
+      });
+    }
+  });
+
 });
