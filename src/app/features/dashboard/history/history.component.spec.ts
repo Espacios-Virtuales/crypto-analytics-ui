@@ -19,28 +19,28 @@ describe('HistoryComponent', () => {
   const prices = {
     meta: { asset: 'BTC', timeframe: '1m' },
     data: [
-      { ts_utc: '2026-01-02T00:00:00Z', close: 120 },
-      { ts_utc: '2026-01-01T00:00:00Z', close: 110 },
+      { temporal_provenance: 'VERIFIED', ts_utc: '2026-01-02T00:00:00Z', close: 120 },
+      { temporal_provenance: 'VERIFIED', ts_utc: '2026-01-01T00:00:00Z', close: 110 },
     ],
   };
   const features = {
     meta: { asset: 'BTC', timeframe: '1m' },
     data: [
-      { ts_utc: '2026-01-02T00:00:00Z', rsi: 54, macd: 1.2 },
-      { ts_utc: '2026-01-01T00:00:00Z', rsi: 48, macd: 0.8 },
+      { temporal_provenance: 'VERIFIED', ts_utc: '2026-01-02T00:00:00Z', rsi: 54, macd: 1.2 },
+      { temporal_provenance: 'VERIFIED', ts_utc: '2026-01-01T00:00:00Z', rsi: 48, macd: 0.8 },
     ],
   };
   const predictions = {
     meta: { asset: 'BTC', timeframe: '1m', horizon: '5m' },
     data: [
-      { ts_utc: '2026-01-02T00:00:00Z', y_hat: 123 },
-      { ts_utc: '2026-01-01T00:00:00Z', y_hat: 113 },
+      { temporal_provenance: 'VERIFIED', ts_utc: '2026-01-02T00:00:00Z', y_hat: 123 },
+      { temporal_provenance: 'VERIFIED', ts_utc: '2026-01-01T00:00:00Z', y_hat: 113 },
     ],
   };
 
   beforeEach(async () => {
     history = jasmine.createSpyObj<HistoryService>('HistoryService', [
-      'getPrices', 'getFeatures', 'getPredictions',
+      'getPrices', 'getFeatures', 'getPredictions', 'getVersionedInstruments', 'getVersionedSeries',
     ]);
     history.getPrices.and.returnValue(of(prices as any));
     history.getFeatures.and.returnValue(of(features as any));
@@ -70,7 +70,7 @@ describe('HistoryComponent', () => {
     expect(host.textContent).toContain('Último cierre');
     expect(host.textContent).toContain('Última predicción');
     expect(host.textContent).toContain('Último RSI');
-    expect(host.querySelectorAll('.history-filters select').length).toBe(4);
+    expect(host.querySelectorAll('.history-filters select').length).toBe(5);
     expect(host.querySelector('label[for="history-limit"]')?.textContent).toBe('Observaciones en gráficos');
     expect(host.querySelector('table, .history-table-tabs, .history-pagination, .history-table-toolbar')).toBeNull();
     expect(host.textContent).not.toContain('Anterior');
@@ -177,15 +177,44 @@ describe('HistoryComponent', () => {
 
   it('uses the latest chartable observation for the KPI when newer points are invalid or duplicated', () => {
     history.getPrices.and.returnValue(of({...prices, data: [
-      {ts_utc: '2026-01-01T00:00:00Z', close: 100},
-      {ts_utc: '2026-01-02T00:00:00Z', close: 200},
-      {ts_utc: '2026-01-02T01:00:00+01:00', close: 201},
-      {ts_utc: '2026-01-03T00:00:00Z', close: null},
+      {temporal_provenance: 'VERIFIED', ts_utc: '2026-01-01T00:00:00Z', close: 100},
+      {temporal_provenance: 'VERIFIED', ts_utc: '2026-01-02T00:00:00Z', close: 200},
+      {temporal_provenance: 'VERIFIED', ts_utc: '2026-01-02T01:00:00+01:00', close: 201},
+      {temporal_provenance: 'VERIFIED', ts_utc: '2026-01-03T00:00:00Z', close: null},
     ]} as any));
     const host = mount();
     const chart = fixture.debugElement.queryAll(By.directive(LineChartComponent))[0].componentInstance as LineChartComponent;
     expect(chart.pointsA.map(p => p.value)).toEqual([100]);
     expect(host.querySelector('.history-metric-value')?.textContent?.trim()).toBe('100');
+  });
+
+  it('shows legacy observations as separate unverified sequences and retains their latest values', () => {
+    const unzone = (rows: any[]) => rows.map(row => ({...row, ts_utc: row.ts_utc.replace('Z', '')}));
+    history.getPrices.and.returnValue(of({...prices, data: unzone(prices.data)} as any));
+    history.getFeatures.and.returnValue(of({...features, data: unzone(features.data)} as any));
+    history.getPredictions.and.returnValue(of({...predictions, data: unzone(predictions.data)} as any));
+    const host = mount();
+    const charts = fixture.debugElement.queryAll(By.directive(LineChartComponent)).map(item => item.componentInstance as LineChartComponent);
+    expect(charts.every(chart => chart.unverifiedSequence)).toBeTrue();
+    expect(charts.map(chart => chart.pointsA.map(p => p.value))).toEqual([[110,120],[113,123],[48,54],[0.8,1.2]]);
+    expect(charts.every(chart => chart.segmentsA.every(segment => segment.length === 1))).toBeTrue();
+    expect(host.textContent).toContain('Secuencia temporal no verificada');
+    expect(host.textContent).toContain('horizonte 5m');
+    expect(host.querySelector('.history-metric-value')?.textContent?.trim()).toBe('120');
+  });
+
+  it('uses a selected versioned instrument and excludes ambiguous observations', () => {
+    history.getVersionedInstruments.and.returnValue(of({data: [{instrument_version_id: 7, asset: 'BTC', exchange: 'test', market_type: 'spot', market_symbol: 'BTC/X', reported_quote_currency: 'X', timeframes: ['1m'], timeframes_truncated: false}], meta: {limit: 200, next_cursor: null}}));
+    history.getVersionedSeries.and.callFake((kind) => of({meta: {limit: 2, next_cursor: null}, data: [
+      {ts_utc: '2026-01-01T00:00:00Z', temporal_provenance: 'VERIFIED', series_ambiguous: false, close: 4, rsi: 5, macd: 6, y_hat: 7},
+      {ts_utc: '2026-01-01T00:01:00Z', temporal_provenance: 'VERIFIED', series_ambiguous: true, close: 40, rsi: 50, macd: 60, y_hat: 70},
+    ]}));
+    mount(); component.form.controls.contract.setValue('versioned'); component.onContractChange();
+    component.form.controls.instrument.setValue(7); fixture.detectChanges();
+    const charts = fixture.debugElement.queryAll(By.directive(LineChartComponent)).map(item => item.componentInstance as LineChartComponent);
+    expect(charts.map(chart => chart.pointsA.map(point => point.value))).toEqual([[4], [7], [5], [6]]);
+    expect(charts.every(chart => !chart.unverifiedSequence)).toBeTrue();
+    expect(history.getVersionedSeries).toHaveBeenCalledWith('predictions', 7, '1m', 25, '5m');
   });
 
 });

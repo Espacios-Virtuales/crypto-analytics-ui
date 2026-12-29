@@ -57,3 +57,57 @@ defecto `m1`, devolviendo cero predicciones; se corrigió la configuración y se
 repitieron las nueve consultas con `m2`. Las pruebas Karma de Históricos y
 gráficos pasaron 14/14 con datos de prueba; no equivalen a una validación visual
 de extremo a extremo con la API real.
+
+## Recuperación funcional y transición versionada
+
+El 29-12-2026 se sirvió el código local de API conectado a H02 con
+`transaction_read_only=on`, sin workers ni migraciones. Las respuestas BTC de
+precios, features y predicciones (horizonte 5m) fueron HTTP 200. Con límite 200:
+
+| Timeframe | Precios | Features | Predicciones | Rechazos de secuencia por fecha, duplicado o valor |
+| --- | ---: | ---: | ---: | ---: |
+| 1m | 200 | 200 | 195 | 0 |
+| 5m | 200 | 200 | 91 | 0 |
+| 15m | 200 | 200 | 32 | 0 |
+
+Todas las referencias observadas carecen de zona; anteriormente se excluían
+por esa regla. La vista provisional ordena literalmente referencias válidas,
+no las convierte a UTC y utiliza puntos aislados con leyenda de secuencia no
+verificada. Los indicadores y predicciones mantienen su valor; las unidades
+siguen UNKNOWN. Hay paneles independientes y el modelo no se presenta como una
+observación. Para un eje temporal se exige tanto zona como estado VERIFIED.
+
+Chrome local, mediante un proxy a esa API de solo lectura, mostró 25 puntos en
+cada uno de los cuatro gráficos para BTC en las tres temporalidades, sin alertas
+de consulta. Capturas: [1m](c03-evidence/recovery-h02-btc-1m.png),
+[5m](c03-evidence/recovery-h02-btc-5m.png),
+[15m](c03-evidence/recovery-h02-btc-15m.png). El perfil de navegador y la sesión
+local se usaron exclusivamente para la prueba. Los datos reflejan H02, no
+constituyen evidencia de producción.
+
+El contrato optativo `versioned` permite elegir una versión de instrumento,
+descubrir más versiones por páginas y consultar una página de hasta 200 puntos
+por gráfico sin cargar el grafo de linaje. Las filas ambiguas se excluyen. Una
+API sin las tablas o rutas versionadas muestra error en ese modo; el modo
+histórico continúa siendo el predeterminado. La ingesta versionada permanece
+apagada por defecto y el coste cuadrático del linaje aún limita su adopción.
+
+El backend configurado para la UI publicada responde 200 en `/health`; las
+consultas GET a `/assets` y `/history/{prices,features,predictions}` respondieron
+401 sin sesión. No se conocen por ello los tamaños, timestamps o rechazos en
+producción, ni puede establecerse una comparación de datos con H02.
+
+### Preparación para revisión y eventual despliegue
+
+No se ha desplegado ni solicitado modificar la base persistente. Antes de una
+decisión de despliegue, revisar los commits y las capturas, obtener una sesión
+HTTP de solo lectura para verificar producción y registrar las versiones y
+artefactos API/UI actualmente publicados. Conservar esos artefactos y sus
+configuraciones como respaldo; comprobar su disponibilidad y el procedimiento de
+reinstalación. La recuperación legacy de UI puede evaluarse separadamente de
+la activación versionada. No habilitar captura ni migraciones sin autorización
+específica y revisión del coste. Ante regresiones, restaurar los artefactos y
+configuraciones previos mediante el procedimiento operativo aprobado; no
+revertir migraciones de linaje con datos almacenados ni borrar versiones. Tras
+el rollback, comprobar salud y respuestas autenticadas. Este plan no ejecuta
+respaldo, despliegue ni rollback.

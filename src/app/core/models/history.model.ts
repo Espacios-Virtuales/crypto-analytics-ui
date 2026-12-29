@@ -82,3 +82,27 @@ export interface HistoryMetaBase {
     horizon?: string;
     model_version?: string;
   }
+
+export interface VersionedInstrument {
+  instrument_version_id: number;
+  asset: string;
+  exchange: string;
+  market_type: string;
+  market_symbol: string;
+  reported_quote_currency: string | null;
+  timeframes: string[];
+  timeframes_truncated: boolean;
+}
+export interface VersionedPage<T> {
+  data: T[];
+  meta: { limit: number; next_cursor: number | null };
+}
+export interface VersionedPoint {
+  ts_utc: string;
+  temporal_provenance: string;
+  series_ambiguous: boolean;
+  close?: number;
+  rsi?: number | null;
+  macd?: number | null;
+  y_hat?: number;
+}

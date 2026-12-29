@@ -7,12 +7,13 @@
     </div>
   </div>
   <div class="card-body">
-    <p *ngIf="rejected" role="status">Se omitieron {{ rejected }} observaciones inválidas, duplicadas o sin zona horaria explícita.</p>
+    <p *ngIf="rejected" role="status">Se omitieron {{ rejected }} observaciones inválidas, duplicadas o incompatibles con esta vista.</p>
+    <p *ngIf="unverifiedSequence" role="status">Secuencia temporal no verificada (UNKNOWN): referencias sin zona, sin escala temporal ni continuidad certificada.</p>
     <p *ngIf="hasGap">Hay brechas o continuidad no verificable; los tramos no se conectan.</p>
     <p *ngIf="disjoint">Las series no comparten un período temporal.</p>
     <ng-container *ngIf="hasData; else emptyTpl">
       <div class="chart-scroll" tabindex="0" role="region" [attr.aria-label]="title + ' · gráfico desplazable horizontalmente'">
-      <svg [attr.viewBox]="'0 0 ' + width + ' ' + height" class="w-100" preserveAspectRatio="none" [style.height.px]="height" role="img" [attr.aria-label]="title + ', eje temporal UTC'">
+      <svg [attr.viewBox]="'0 0 ' + width + ' ' + height" class="w-100" preserveAspectRatio="none" [style.height.px]="height" role="img" [attr.aria-label]="title + (unverifiedSequence ? ', secuencia temporal no verificada' : ', eje temporal UTC')">
         <ng-container *ngFor="let tick of yTicks()"><line [attr.x1]="chartLeft()" [attr.y1]="y(tick)" [attr.x2]="chartRight()" [attr.y2]="y(tick)" stroke="rgba(0,0,0,0.12)"/><text [attr.x]="chartLeft()-8" [attr.y]="y(tick)+4" text-anchor="end">{{ formatTick(tick) }}</text></ng-container>
         <polyline *ngFor="let segment of segmentsA" [attr.points]="polyline(segment)" fill="none" stroke="#111827" stroke-width="2.25"/>
         <polyline *ngFor="let segment of segmentsB" [attr.points]="polyline(segment)" fill="none" stroke="#2563eb" stroke-dasharray="6 4" stroke-width="2.25"/>

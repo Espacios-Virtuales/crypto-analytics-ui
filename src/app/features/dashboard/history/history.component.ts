@@ -11,11 +11,13 @@ import {
   FeaturesHistoryQuery,
   HistoryQuery,
   PredictionsHistoryQuery,
+  VersionedInstrument,
 } from '../../../core/models/history.model';
 import {
   LineChartComponent,
   LineChartPoint,
   chartTimestamp,
+  legacyReferenceKey,
 } from '../../../shared/components/line-chart/line-chart.component';
 import { HISTORY_LIMIT_OPTIONS } from '../../../shared/constants/market-options';
 
@@ -24,22 +26,27 @@ type HistoryFormValue = {
   timeframe: string;
   horizon: string;
   limit: number;
+  contract: string;
+  instrument: number;
 };
 
 type PriceRow = {
   ts_utc: string;
-  close: number;
+  temporal_provenance?: string;
+  close: number | null;
 };
 
 type FeatureRow = {
   ts_utc: string;
+  temporal_provenance?: string;
   rsi: number | null;
   macd: number | null;
 };
 
 type PredictionRow = {
   ts_utc: string;
-  y_hat: number;
+  temporal_provenance?: string;
+  y_hat: number | null;
 };
 
 type PricesResponse = {
@@ -90,12 +97,18 @@ export class HistoryComponent {
   readonly assetsError = signal<string | null>(null);
   readonly assetsEmpty = signal(false);
   readonly historyError = signal<string | null>(null);
+  readonly instruments = signal<VersionedInstrument[]>([]);
+  readonly instrumentCursor = signal<number | null>(null);
+  readonly instrumentError = signal<string | null>(null);
+  readonly instrumentLoading = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     asset: this.fb.nonNullable.control<string>(''),
     timeframe: this.fb.nonNullable.control<string>(''),
     horizon: this.fb.nonNullable.control<string>(''),
     limit: this.fb.nonNullable.control<number>(25),
+    contract: this.fb.nonNullable.control<string>('legacy'),
+    instrument: this.fb.nonNullable.control<number>(0),
   });
 
   readonly assets$ = this.assetsService.list().pipe(
@@ -180,6 +193,17 @@ export class HistoryComponent {
         order: 'desc',
       };
 
+      if (value.contract === 'versioned') {
+        const instrument = this.instruments().find(item => item.instrument_version_id === value.instrument && item.asset === value.asset && (item.timeframes.includes(value.timeframe) || item.timeframes_truncated));
+        if (!instrument) { this.historyLoading.set(false); return of({prices: null, features: null, predictions: null}); }
+        const request = (kind: 'prices' | 'features' | 'predictions') =>
+          this.historyService.getVersionedSeries(kind, value.instrument, value.timeframe, value.limit, kind === 'predictions' ? value.horizon : undefined).pipe(
+            map(page => ({meta: {asset: value.asset, timeframe: value.timeframe, horizon: value.horizon}, data: page.data.filter(row => !row.series_ambiguous).map(row => ({...row, close: row.close ?? null, rsi: row.rsi ?? null, macd: row.macd ?? null, y_hat: row.y_hat ?? null}))})),
+            catchError(() => of(null))
+          );
+        return combineLatest({prices: request('prices'), features: request('features'),
+          predictions: value.horizon ? request('predictions') : of(null)}).pipe(finalize(() => this.historyLoading.set(false)));
+      }
       return combineLatest({
         prices: this.historyService.getPrices(pricesQuery).pipe(catchError(() => of(null))),
         features: this.historyService.getFeatures(featuresQuery).pipe(catchError(() => of(null))),
@@ -191,8 +215,16 @@ export class HistoryComponent {
     shareReplay(1)
   );
 
-  private latestValue<T extends { ts_utc: string }>(rows: T[] | undefined, value: (row: T) => number | null): number | null {
-    const candidates = (rows ?? []).map(row => ({ time: chartTimestamp(row.ts_utc), value: value(row) }));
+  private latestValue<T extends { ts_utc: string; temporal_provenance?: string }>(rows: T[] | undefined, value: (row: T) => number | null): number | null {
+    const source = rows ?? [];
+    if (!source.some(row => row.temporal_provenance === 'VERIFIED' && chartTimestamp(row.ts_utc) !== null)) {
+      const candidates = source.map(row => ({key: legacyReferenceKey(row.ts_utc), value: value(row)}));
+      const counts = new Map<string, number>();
+      candidates.forEach(row => { if (row.key !== null) counts.set(row.key, (counts.get(row.key) ?? 0) + 1); });
+      return candidates.filter(row => row.key !== null && counts.get(row.key) === 1 && typeof row.value === 'number' && Number.isFinite(row.value))
+        .sort((a, b) => b.key!.localeCompare(a.key!))[0]?.value ?? null;
+    }
+    const candidates = source.map(row => ({ time: row.temporal_provenance === 'VERIFIED' ? chartTimestamp(row.ts_utc) : null, value: value(row) }));
     const counts = new Map<number, number>();
     candidates.forEach(row => { if (row.time !== null) counts.set(row.time, (counts.get(row.time) ?? 0) + 1); });
     const valid = candidates.filter(row => row.time !== null && counts.get(row.time) === 1 &&
@@ -213,7 +245,7 @@ export class HistoryComponent {
     return times.length ? {start: Math.min(...times), end: Math.max(...times)} : null;
   }
   periodMessage(vm: HistoryVm): string {
-    const times = (rows: {ts_utc: string}[]) => rows.map(row => chartTimestamp(row.ts_utc)).filter((time): time is number => time !== null);
+    const times = (rows: {ts_utc: string; temporal_provenance?: string}[]) => rows.map(row => row.temporal_provenance === 'VERIFIED' ? chartTimestamp(row.ts_utc) : null).filter((time): time is number => time !== null);
     const prices = times(vm.prices?.data ?? []), predictions = times(vm.predictions?.data ?? []);
     if (!prices.length || !predictions.length) return 'No hay períodos comparables con timestamps verificables.';
     if (Math.max(...prices) < Math.min(...predictions) || Math.max(...predictions) < Math.min(...prices)) return 'Las series no comparten un período temporal.';
@@ -226,10 +258,31 @@ export class HistoryComponent {
     const match = /^(\d+)([mhd])$/.exec(this.form.controls.timeframe.value);
     return match ? Number(match[1]) * ({m: 60000, h: 3600000, d: 86400000}[match[2] as 'm' | 'h' | 'd']) : null;
   }
-  toPriceSeries(rows: PriceRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, value: row.close})); }
-  toPredictionSeries(rows: PredictionRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, value: row.y_hat})); }
-  toRsiSeries(rows: FeatureRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, value: row.rsi})); }
-  toMacdSeries(rows: FeatureRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, value: row.macd})); }
+  toPriceSeries(rows: PriceRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, temporalProvenance: row.temporal_provenance, value: row.close})); }
+  toPredictionSeries(rows: PredictionRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, temporalProvenance: row.temporal_provenance, value: row.y_hat})); }
+  toRsiSeries(rows: FeatureRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, temporalProvenance: row.temporal_provenance, value: row.rsi})); }
+  toMacdSeries(rows: FeatureRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, temporalProvenance: row.temporal_provenance, value: row.macd})); }
+
+  onContractChange(): void {
+    this.form.controls.instrument.setValue(0);
+    if (this.form.controls.contract.value === 'versioned' && !this.instruments().length) this.loadInstruments();
+  }
+  loadInstruments(): void {
+    if (this.instrumentLoading()) return;
+    this.instrumentLoading.set(true); this.instrumentError.set(null);
+    this.historyService.getVersionedInstruments(this.instrumentCursor() ?? undefined).pipe(
+      finalize(() => this.instrumentLoading.set(false))
+    ).subscribe({next: page => {
+      this.instruments.update(existing => [...existing, ...page.data]);
+      this.instrumentCursor.set(page.meta.next_cursor);
+    }, error: () => this.instrumentError.set('No se pudieron cargar instrumentos versionados.')});
+  }
+  hasSelectedVersionedInstrument(): boolean {
+    return this.availableInstruments().some(item => item.instrument_version_id === Number(this.form.controls.instrument.value));
+  }
+  availableInstruments(): VersionedInstrument[] {
+    return this.instruments().filter(item => item.asset === this.form.controls.asset.value && (item.timeframes.includes(this.form.controls.timeframe.value) || item.timeframes_truncated));
+  }
 
   private normalizeFormValue(value: HistoryFormValue): HistoryFormValue {
     return {
@@ -237,6 +290,8 @@ export class HistoryComponent {
       timeframe: value.timeframe,
       horizon: value.horizon,
       limit: this.normalizeLimit(value.limit),
+      contract: value.contract,
+      instrument: Number(value.instrument),
     };
   }
 

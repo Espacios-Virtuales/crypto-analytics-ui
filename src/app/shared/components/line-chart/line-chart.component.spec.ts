@@ -46,4 +46,31 @@ describe('LineChart temporal fidelity', () => {
     expect(chartTimestamp('2026-01-01T00:00:00')).toBeNull();
   });
 
+  it('plots unzoned references as ordered isolated positions without interpreting a timezone', () => {
+    const chart = new LineChartComponent(); chart.allowUnverifiedSequence = true; chart.intervalMs = 60000;
+    chart.seriesA = [point('2026-01-01T00:03:00', 3), point('2026-01-01T00:00:00', 1),
+      point('2026-02-30T00:00:00', 9), point('2026-01-01T00:01:00', 2), point('2026-01-01T00:01:00.000', 4)];
+    chart.ngOnChanges();
+    expect(chart.unverifiedSequence).toBeTrue();
+    expect(chart.pointsA.map(p => p.value)).toEqual([1, 3]);
+    expect(chart.segmentsA.map(segment => segment.length)).toEqual([1, 1]);
+    expect(chart.rejected).toBe(3);
+    expect(chart.xTicks().map(tick => tick.label)).toEqual(['2026-01-01T00:00:00', '2026-01-01T00:03:00']);
+  });
+  it('never mixes zoned and unzoned references or combines unverified series', () => {
+    const chart = new LineChartComponent(); chart.allowUnverifiedSequence = true;
+    chart.seriesA = [point('2026-01-01T00:00:00', 1), point('2026-01-01T00:01:00Z', 2)];
+    chart.ngOnChanges();
+    expect(chart.unverifiedSequence).toBeFalse(); expect(chart.pointsA.map(p => p.value)).toEqual([2]);
+    chart.seriesA = [point('2026-01-01T00:00:00', 1)]; chart.seriesB = [point('2026-01-01T00:01:00', 2)];
+    chart.ngOnChanges(); expect(chart.hasData).toBeFalse();
+  });
+
+  it('requires an accredited provenance state when configured for historical series', () => {
+    const chart = new LineChartComponent(); chart.requireVerifiedProvenance = true;
+    chart.seriesA = [{xLabel: '2026-01-01T00:00:00Z', value: 1, temporalProvenance: 'UNKNOWN'},
+      {xLabel: '2026-01-01T00:01:00Z', value: 2, temporalProvenance: 'VERIFIED'}];
+    chart.ngOnChanges(); expect(chart.pointsA.map(point => point.value)).toEqual([2]);
+  });
+
 });
