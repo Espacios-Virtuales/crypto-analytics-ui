@@ -100,6 +100,20 @@ describe('HistoryComponent', () => {
     expect(priceChart.seriesA.length).toBe(1);
   });
 
+  it('loads price and indicator charts when the asset has no prediction horizon', () => {
+    TestBed.overrideProvider(AssetsService, {useValue: {list: () => of([
+      {asset: 'BTC', timeframes: ['1m'], horizons: []},
+    ])}});
+    mount();
+    expect(history.getPrices).toHaveBeenCalled();
+    expect(history.getFeatures).toHaveBeenCalled();
+    expect(history.getPredictions).not.toHaveBeenCalled();
+    const charts = fixture.debugElement.queryAll(By.directive(LineChartComponent))
+      .map(item => item.componentInstance as LineChartComponent);
+    expect(charts.map(chart => chart.pointsA.length)).toEqual([2, 0, 2, 2]);
+    expect(fixture.nativeElement.textContent).toContain('UNKNOWN');
+  });
+
   it('updates asset, timeframe and horizon without dropping the chart queries', () => {
     mount();
     component.form.controls.timeframe.setValue('5m');

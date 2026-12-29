@@ -150,7 +150,7 @@ export class HistoryComponent {
     startWith(this.form.getRawValue())
   )).pipe(
     map((value) => this.normalizeFormValue(value as HistoryFormValue)),
-    filter((value) => !!value.asset && !!value.timeframe && !!value.horizon),
+    filter((value) => !!value.asset && !!value.timeframe),
     switchMap((value) => {
       this.historyError.set(null);
       this.historyLoading.set(true);
@@ -183,7 +183,9 @@ export class HistoryComponent {
       return combineLatest({
         prices: this.historyService.getPrices(pricesQuery).pipe(catchError(() => of(null))),
         features: this.historyService.getFeatures(featuresQuery).pipe(catchError(() => of(null))),
-        predictions: this.historyService.getPredictions(predictionsQuery).pipe(catchError(() => of(null))),
+        predictions: value.horizon
+          ? this.historyService.getPredictions(predictionsQuery).pipe(catchError(() => of(null)))
+          : of(null),
       }).pipe(finalize(() => this.historyLoading.set(false)));
     }),
     shareReplay(1)

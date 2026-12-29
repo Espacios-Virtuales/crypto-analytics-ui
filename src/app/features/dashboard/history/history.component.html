@@ -64,7 +64,7 @@
     </div>
   </section>
 
-  <div class="history-monetary-context" role="status">Valores nativos · unidad de cotización no verificada. Conversión deshabilitada.</div>
+  <div class="history-monetary-context" role="status">Valores nativos · unidad de cotización no verificada (UNKNOWN). Conversión deshabilitada. Los timestamps sin zona explícita se excluyen: su procedencia temporal es UNKNOWN.</div>
 
   <div class="alert alert-info mb-3" *ngIf="historyLoading()">
     <span class="loading-inline">
@@ -124,7 +124,8 @@
       </section>
 
       <p *ngIf="!vm.prices && !vm.features && !vm.predictions" role="alert">Error de consulta: no se pudo cargar ninguna serie.</p>
-      <p *ngIf="(!vm.prices || !vm.features || !vm.predictions) && (vm.prices || vm.features || vm.predictions)" role="alert">Datos parciales: una o más consultas fallaron. Los valores disponibles se conservan.</p>
+      <p *ngIf="(!vm.prices || !vm.features || (form.controls.horizon.value && !vm.predictions)) && (vm.prices || vm.features || vm.predictions)" role="alert">Datos parciales: una o más consultas fallaron. Los valores disponibles se conservan.</p>
+      <p *ngIf="!form.controls.horizon.value" role="status">No hay horizonte de predicción disponible para este activo.</p>
       <div class="history-charts">
         <app-line-chart title="Cierre observado · unidad no verificada" seriesAName="Cierre observado" [seriesA]="toPriceSeries(vm.prices?.data)" [intervalMs]="intervalMs()" [timeDomain]="timeDomain(vm)"></app-line-chart>
         <app-line-chart title="Predicción del modelo · unidad no verificada" seriesAName="Predicción (no observación)" [seriesA]="toPredictionSeries(vm.predictions?.data)" [intervalMs]="intervalMs()" [timeDomain]="timeDomain(vm)"></app-line-chart>
