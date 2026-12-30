@@ -4,6 +4,7 @@ import { of, Subject, throwError } from 'rxjs';
 
 import { AssetsService } from '../../../core/services/assets.service';
 import { HistoryService } from '../../../core/services/history.service';
+import { VERSIONED_HISTORY_ENABLED } from '../../../core/config/history-capabilities';
 import { LineChartComponent } from '../../../shared/components/line-chart/line-chart.component';
 import { HistoryComponent } from './history.component';
 
@@ -70,7 +71,7 @@ describe('HistoryComponent', () => {
     expect(host.textContent).toContain('Último cierre');
     expect(host.textContent).toContain('Última predicción');
     expect(host.textContent).toContain('Último RSI');
-    expect(host.querySelectorAll('.history-filters select').length).toBe(5);
+    expect(host.querySelectorAll('.history-filters select').length).toBe(4);
     expect(host.querySelector('label[for="history-limit"]')?.textContent).toBe('Observaciones en gráficos');
     expect(host.querySelector('table, .history-table-tabs, .history-pagination, .history-table-toolbar')).toBeNull();
     expect(host.textContent).not.toContain('Anterior');
@@ -204,6 +205,7 @@ describe('HistoryComponent', () => {
   });
 
   it('uses a selected versioned instrument and excludes ambiguous observations', () => {
+    TestBed.overrideProvider(VERSIONED_HISTORY_ENABLED, {useValue: true});
     history.getVersionedInstruments.and.returnValue(of({data: [{instrument_version_id: 7, asset: 'BTC', exchange: 'test', market_type: 'spot', market_symbol: 'BTC/X', reported_quote_currency: 'X', timeframes: ['1m'], timeframes_truncated: false}], meta: {limit: 200, next_cursor: null}}));
     history.getVersionedSeries.and.callFake((kind) => of({meta: {limit: 2, next_cursor: null}, data: [
       {ts_utc: '2026-01-01T00:00:00Z', temporal_provenance: 'VERIFIED', series_ambiguous: false, close: 4, rsi: 5, macd: 6, y_hat: 7},
@@ -215,6 +217,24 @@ describe('HistoryComponent', () => {
     expect(charts.map(chart => chart.pointsA.map(point => point.value))).toEqual([[4], [7], [5], [6]]);
     expect(charts.every(chart => !chart.unverifiedSequence)).toBeTrue();
     expect(history.getVersionedSeries).toHaveBeenCalledWith('predictions', 7, '1m', 25, '5m');
+  });
+
+  it('hides versioned history and uses only legacy requests even when selection is forced', () => {
+    const host = mount();
+    expect(component.form.controls.contract.value).toBe('legacy');
+    expect(host.querySelector('#history-contract')).toBeNull();
+    expect(history.getVersionedInstruments).not.toHaveBeenCalled();
+    expect(history.getVersionedSeries).not.toHaveBeenCalled();
+    component.instruments.set([{instrument_version_id: 7, asset: 'BTC', exchange: 'test', market_type: 'spot', market_symbol: 'BTC/X', reported_quote_currency: 'X', timeframes: ['1m'], timeframes_truncated: false}]);
+    component.form.controls.instrument.setValue(7);
+    component.form.controls.contract.setValue('versioned');
+    component.loadInstruments();
+    component.onContractChange();
+    fixture.detectChanges();
+    expect(component.form.controls.contract.value).toBe('legacy');
+    expect(history.getPrices).toHaveBeenCalled();
+    expect(history.getVersionedInstruments).not.toHaveBeenCalled();
+    expect(history.getVersionedSeries).not.toHaveBeenCalled();
   });
 
 });

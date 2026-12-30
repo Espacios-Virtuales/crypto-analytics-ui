@@ -7,6 +7,7 @@ import { catchError, filter, finalize, map, shareReplay, startWith, switchMap, t
 import { AssetsService } from '../../../core/services/assets.service';
 import { AssetInfo } from '../../../core/models/assets.model';
 import { HistoryService } from '../../../core/services/history.service';
+import { VERSIONED_HISTORY_ENABLED } from '../../../core/config/history-capabilities';
 import {
   FeaturesHistoryQuery,
   HistoryQuery,
@@ -91,6 +92,7 @@ export class HistoryComponent {
   private readonly fb = inject(FormBuilder);
   private readonly assetsService = inject(AssetsService);
   private readonly historyService = inject(HistoryService);
+  readonly versionedHistoryEnabled = inject(VERSIONED_HISTORY_ENABLED);
 
   readonly historyLimitOptions = HISTORY_LIMIT_OPTIONS;
   readonly historyLoading = signal(true);
@@ -264,11 +266,14 @@ export class HistoryComponent {
   toMacdSeries(rows: FeatureRow[] | null | undefined = []): LineChartPoint[] { return (rows ?? []).map(row => ({xLabel: row.ts_utc, temporalProvenance: row.temporal_provenance, value: row.macd})); }
 
   onContractChange(): void {
+    if (!this.versionedHistoryEnabled && this.form.controls.contract.value !== 'legacy') {
+      this.form.controls.contract.setValue('legacy');
+    }
     this.form.controls.instrument.setValue(0);
     if (this.form.controls.contract.value === 'versioned' && !this.instruments().length) this.loadInstruments();
   }
   loadInstruments(): void {
-    if (this.instrumentLoading()) return;
+    if (!this.versionedHistoryEnabled || this.instrumentLoading()) return;
     this.instrumentLoading.set(true); this.instrumentError.set(null);
     this.historyService.getVersionedInstruments(this.instrumentCursor() ?? undefined).pipe(
       finalize(() => this.instrumentLoading.set(false))
@@ -290,7 +295,7 @@ export class HistoryComponent {
       timeframe: value.timeframe,
       horizon: value.horizon,
       limit: this.normalizeLimit(value.limit),
-      contract: value.contract,
+      contract: this.versionedHistoryEnabled ? value.contract : 'legacy',
       instrument: Number(value.instrument),
     };
   }

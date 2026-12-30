@@ -61,13 +61,13 @@
         <option *ngFor="let limit of historyLimitOptions" [ngValue]="limit">{{ limit }}</option>
       </select>
     </div>
-    <div class="history-field">
+    <div class="history-field" *ngIf="versionedHistoryEnabled">
       <label class="form-label" for="history-contract">Contrato</label>
       <select id="history-contract" class="form-select history-select" [formControl]="form.controls.contract" (change)="onContractChange()">
         <option value="legacy">Histórico existente</option><option value="versioned">Observaciones versionadas</option>
       </select>
     </div>
-    <div class="history-field" *ngIf="form.controls.contract.value === 'versioned'">
+    <div class="history-field" *ngIf="versionedHistoryEnabled && form.controls.contract.value === 'versioned'">
       <label class="form-label" for="history-instrument">Versión de instrumento</label>
       <select id="history-instrument" class="form-select history-select" [formControl]="form.controls.instrument">
         <option [ngValue]="0">Selecciona un instrumento</option>
@@ -77,7 +77,7 @@
     </div>
     </div>
     <p *ngIf="instrumentError()" role="alert">{{ instrumentError() }}</p>
-    <p *ngIf="form.controls.contract.value === 'versioned'">Lectura limitada a 200 observaciones por gráfico; las versiones ambiguas se excluyen.</p>
+    <p *ngIf="versionedHistoryEnabled && form.controls.contract.value === 'versioned'">Lectura limitada a 200 observaciones por gráfico; las versiones ambiguas se excluyen.</p>
   </section>
 
   <div class="history-monetary-context" role="status">Valores nativos · unidad de cotización no verificada (UNKNOWN). Conversión deshabilitada. Las referencias sin zona se muestran como secuencia temporal no verificada (UNKNOWN).</div>
@@ -139,8 +139,8 @@
         </div>
       </section>
 
-      <p *ngIf="form.controls.contract.value === 'versioned' && !hasSelectedVersionedInstrument()" role="status">Selecciona un instrumento disponible para el activo y la temporalidad.</p>
-      <p *ngIf="!vm.prices && !vm.features && !vm.predictions && (form.controls.contract.value !== 'versioned' || hasSelectedVersionedInstrument())" role="alert">Error de consulta: no se pudo cargar ninguna serie.</p>
+      <p *ngIf="versionedHistoryEnabled && form.controls.contract.value === 'versioned' && !hasSelectedVersionedInstrument()" role="status">Selecciona un instrumento disponible para el activo y la temporalidad.</p>
+      <p *ngIf="!vm.prices && !vm.features && !vm.predictions && (!versionedHistoryEnabled || form.controls.contract.value !== 'versioned' || hasSelectedVersionedInstrument())" role="alert">Error de consulta: no se pudo cargar ninguna serie.</p>
       <p *ngIf="(!vm.prices || !vm.features || (form.controls.horizon.value && !vm.predictions)) && (vm.prices || vm.features || vm.predictions)" role="alert">Datos parciales: una o más consultas fallaron. Los valores disponibles se conservan.</p>
       <p *ngIf="!form.controls.horizon.value" role="status">No hay horizonte de predicción disponible para este activo.</p>
       <div class="history-charts">
